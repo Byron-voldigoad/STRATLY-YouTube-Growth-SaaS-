@@ -4,95 +4,117 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-    body {
-        @apply antialiased text-zinc-50 bg-zinc-950;
-    }
-}
-
-@layer components {
-    .btn-primary {
-        @apply bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors;
-    }
-
-    .btn-secondary {
-        @apply border border-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50 transition-colors;
-    }
-
-    .card {
-        @apply bg-zinc-900 border border-zinc-800 rounded-xl transition-colors p-6;
-    }
-}
-
-
 :root {
     color-scheme: light;
 
-    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-    --background: 0deg 0% 100%;
-    --foreground: 0deg 0.02% 3.94%;
-    --card: 0deg 0% 100%;
-    --card-foreground: 0deg 0.02% 3.94%;
-    --popover: 0deg 0% 100%;
-    --popover-foreground: 0deg 0.02% 3.94%;
-    --primary: 0deg 0.02% 9.06%;
-    --primary-foreground: 0deg 0.5% 98.03%;
-    --secondary: 0deg 0.24% 96.06%;
-    --secondary-foreground: 0deg 0.02% 9.06%;
-    --muted: 0deg 0.24% 96.06%;
-    --muted-foreground: 0deg 0.01% 45.16%;
-    --accent: 0deg 0.24% 96.06%;
-    --accent-foreground: 0deg 0.02% 9.06%;
-    --destructive: 351.72deg 100% 40.53%;
-    --border: 0deg 0.09% 89.82%;
-    --input: 0deg 0.09% 89.82%;
-    --ring: 0deg 0.02% 63.02%;
+    /* Surfaces & Background (Light) */
+    --background: 240 20% 98%;
+    --foreground: 240 10% 3.9%;
+    --surface: 0 0% 100%;
+    --surface-elevated: 240 5% 96%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+
+    /* Brand Accent (Nerra Violet) */
+    --primary: 262 83% 58%;
+    --primary-foreground: 0 0% 98%;
+
+    /* Neutral States */
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 40%;
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+
+    /* Semantic Status */
+    --success: 161 94% 30%;
+    --success-foreground: 0 0% 98%;
+    --warning: 26 90% 37%;
+    --warning-foreground: 0 0% 98%;
+    --danger: 347 77% 46%;
+    --danger-foreground: 0 0% 98%;
+    --destructive: 347 77% 46%;
+    --destructive-foreground: 0 0% 98%;
+
+    /* Borders & Rings */
+    --border: 240 5.9% 88%;
+    --input: 240 4% 59%;
+    --ring: 262 83% 58%;
     --radius: 0.625rem;
-    --sidebar: 0 0% 98%;
-    --sidebar-foreground: 0 0% 4%;
-    --sidebar-accent: 0 0% 96%;
-    --sidebar-accent-foreground: 0 0% 9%;
-    --sidebar-border: 0 0% 90%;
-    --sidebar-ring: 0 0% 63%;
 
-    /* Nerra loader tokens */
+    /* Sidebar */
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 240 10% 3.9%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 240 5.9% 88%;
+    --sidebar-ring: 262 83% 58%;
+
+    /* Nerra loader tokens (Light) */
     --nerra-accent: #7C5CFC;
-    --nerra-accent-glow: rgba(124, 92, 252, 0.3);
-    --nerra-loader-bg: #09090b;
+    --nerra-accent-glow: rgba(124, 92, 252, 0.25);
+    --nerra-loader-bg: #f9f9fb;
     --nerra-loader-stroke: #18181b;
-    --nerra-loader-text: #71717a;
+    --nerra-loader-text: #52525b;
 }
 
 :root.dark {
     color-scheme: dark;
 
-    --background: 0deg 0.02% 3.94%;
-    --foreground: 0deg 0.5% 98.03%;
-    --card: 0deg 0.02% 9.06%;
-    --card-foreground: 0deg 0.5% 98.03%;
-    --popover: 0deg 0.02% 9.06%;
-    --popover-foreground: 0deg 0.5% 98.03%;
-    --primary: 0deg 0.09% 89.82%;
-    --primary-foreground: 0deg 0.02% 9.06%;
-    --secondary: 0deg 0.01% 14.94%;
-    --secondary-foreground: 0deg 0.5% 98.03%;
-    --muted: 0deg 0.01% 14.94%;
-    --muted-foreground: 0deg 0.02% 63.02%;
-    --accent: 0deg 0% 14.9%;
-    --accent-foreground: 0deg 0.5% 98.03%;
-    --destructive: 358.76deg 100% 69.84%;
-    --border: 0deg 0% 13.73%;
-    --input: 0deg 0% 18.43%;
-    --ring: 0deg 0.01% 45.16%;
-    --sidebar: 0 0% 9%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-accent: 0 0% 15%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 0 0% 100% / 0.1;
-    --sidebar-ring: 0 0% 32%;
+    /* Surfaces & Background (Dark — Zinc scale) */
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --surface: 240 5.9% 10%;
+    --surface-elevated: 240 3.7% 15.9%;
+    --card: 240 5.9% 10%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 5.9% 10%;
+    --popover-foreground: 0 0% 98%;
 
-    /* Nerra loader tokens — dark mode */
+    /* Brand Accent (Nerra Violet — WCAG AA on both surface & white) */
+    --primary: 252 96% 67%;
+    --primary-foreground: 0 0% 98%;
+
+    /* Neutral States */
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 0 0% 98%;
+
+    /* Semantic Status */
+    --success: 158 64% 52%;
+    --success-foreground: 240 10% 3.9%;
+    --warning: 43 96% 56%;
+    --warning-foreground: 240 10% 3.9%;
+    --danger: 351 95% 71%;
+    --danger-foreground: 240 10% 3.9%;
+    --destructive: 351 95% 65%;
+    --destructive-foreground: 0 0% 98%;
+
+    /* Borders & Rings */
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 18.4%;
+    --ring: 252 96% 67%;
+
+    /* Sidebar */
+    --sidebar: 240 5.9% 10%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 252 96% 67%;
+
+    /* Nerra loader tokens (Dark) */
+    --nerra-accent: #7C5CFC;
+    --nerra-accent-glow: rgba(124, 92, 252, 0.3);
+    --nerra-loader-bg: #09090b;
     --nerra-loader-stroke: #d4d4d8;
     --nerra-loader-text: #a1a1aa;
 }
@@ -102,19 +124,171 @@
         @apply border-border outline-ring/50;
     }
 
-    body {
-        @apply bg-background text-foreground;
+    html {
+        scroll-behavior: smooth;
     }
+
+    body {
+        @apply antialiased bg-background text-foreground;
+    }
+
+    ::selection {
+        background-color: hsl(var(--primary) / 0.25);
+        color: hsl(var(--foreground));
+    }
+
+    /* Browser autofill adaptation for light & dark */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    textarea:-webkit-autofill,
+    select:-webkit-autofill {
+        -webkit-text-fill-color: hsl(var(--foreground));
+        -webkit-box-shadow: 0 0 0 1000px hsl(var(--surface)) inset;
+        transition: background-color 5000s ease-in-out 0s;
+    }
+}
+
+@layer components {
+    .card {
+        @apply bg-card text-card-foreground border border-border rounded-xl transition-colors p-6;
+    }
+}
+
+/* ================================================
+   SCROLLBARS (Theme-aware)
+   ================================================ */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: hsl(var(--background));
+}
+
+::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* ================================================
+   NGX-CHARTS (Theme-aware axes, grids & tooltips)
+   ================================================ */
+.ngx-charts {
+    fill: hsl(var(--muted-foreground));
+}
+
+.ngx-charts .tick text {
+    fill: hsl(var(--muted-foreground)) !important;
+    font-size: 11px;
+}
+
+.ngx-charts .gridline-path {
+    stroke: hsl(var(--border)) !important;
+    stroke-opacity: 0.7;
+}
+
+.ngx-charts .domain {
+    stroke: hsl(var(--border)) !important;
+}
+
+.ngx-charts-tooltip-content.type-tooltip {
+    background-color: hsl(var(--popover)) !important;
+    color: hsl(var(--popover-foreground)) !important;
+    border: 1px solid hsl(var(--border)) !important;
+    border-radius: 0.5rem !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35) !important;
+}
+
+.ngx-charts-tooltip-content.type-tooltip .tooltip-caret.position-top {
+    border-top-color: hsl(var(--popover)) !important;
+}
+
+.ngx-charts-tooltip-content.type-tooltip .tooltip-caret.position-bottom {
+    border-bottom-color: hsl(var(--popover)) !important;
+}
+
+/* ================================================
+   NGX-MARKDOWN (Theme-aware prose)
+   ================================================ */
+markdown,
+.markdown-content {
+    color: hsl(var(--foreground));
+    line-height: 1.65;
+}
+
+markdown h1, markdown h2, markdown h3, markdown h4,
+.markdown-content h1, .markdown-content h2, .markdown-content h3, .markdown-content h4 {
+    color: hsl(var(--foreground));
+    font-weight: 700;
+    margin-top: 1.25em;
+    margin-bottom: 0.5em;
+}
+
+markdown p, markdown li,
+.markdown-content p, .markdown-content li {
+    color: hsl(var(--foreground) / 0.9);
+}
+
+markdown a,
+.markdown-content a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+}
+
+markdown code,
+.markdown-content code {
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15em 0.4em;
+    border-radius: 0.375rem;
+    font-size: 0.875em;
+}
+
+markdown pre,
+.markdown-content pre {
+    background-color: hsl(var(--surface-elevated));
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    padding: 1rem;
+    overflow-x: auto;
+}
+
+markdown blockquote,
+.markdown-content blockquote {
+    border-left: 3px solid hsl(var(--primary));
+    padding-left: 1rem;
+    color: hsl(var(--muted-foreground));
+}
+
+markdown table,
+.markdown-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1rem 0;
+}
+
+markdown th, markdown td,
+.markdown-content th, .markdown-content td {
+    border: 1px solid hsl(var(--border));
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+}
+
+markdown th,
+.markdown-content th {
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
 }
 
 /* ================================================
    LANDING PAGE — Scroll reveal animations
    ================================================ */
-
-html {
-    scroll-behavior: smooth;
-}
-
 .animate-on-scroll {
     opacity: 0;
     transform: translateY(28px);
