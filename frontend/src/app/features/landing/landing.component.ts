@@ -10,7 +10,7 @@ import { RouterLink } from '@angular/router';
   styles: [`
     :host {
       display: block;
-      background: #09090b;
+      background: hsl(var(--background));
     }
   `],
 })
