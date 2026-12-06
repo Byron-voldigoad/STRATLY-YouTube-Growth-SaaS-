@@ -328,10 +328,10 @@ export class OverviewComponent implements OnInit {
 
   getKpiIconBg(color: string): string {
     const map: Record<string, string> = {
-      indigo: 'bg-zinc-800 text-violet-400',
-      violet: 'bg-violet-500/10 text-violet-400',
-      amber: 'bg-amber-500/10 text-amber-400',
-      emerald: 'bg-emerald-500/10 text-emerald-400',
+      indigo: 'bg-primary/10 text-primary',
+      violet: 'bg-primary/10 text-primary',
+      amber: 'bg-warning/10 text-warning',
+      emerald: 'bg-success/10 text-success',
     };
     return map[color] || map['indigo'];
   }
