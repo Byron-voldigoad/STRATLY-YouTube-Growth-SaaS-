@@ -58,11 +58,11 @@ import {
       <div class="space-y-6">
         <section
           hlmCard
-          class="border-zinc-800 min-h-[500px] flex flex-col bg-zinc-900 overflow-hidden"
+          class="border-border min-h-[500px] flex flex-col bg-card text-card-foreground overflow-hidden"
         >
-          <div hlmCardHeader class="border-b border-zinc-800 bg-zinc-900">
-            <h3 hlmCardTitle>Audit IA de la chaîne</h3>
-            <p hlmCardDescription>
+          <div hlmCardHeader class="border-b border-border bg-card">
+            <h3 hlmCardTitle class="text-foreground">Audit IA de la chaîne</h3>
+            <p hlmCardDescription class="text-muted-foreground">
               Cette analyse se base sur vos dernières vidéos.
             </p>
 
@@ -72,17 +72,17 @@ import {
               </div>
             } @else if (isGenesisFeatureUnavailable) {
               <div class="flex flex-col items-center justify-center h-full text-center py-12 animate-in fade-in zoom-in duration-500">
-                <div class="size-20 rounded-2xl bg-zinc-800 border border-dashed border-zinc-800/50 flex items-center justify-center mb-6">
-                  <ng-icon name="lucideAlertCircle" class="size-10 text-amber-500"></ng-icon>
+                <div class="size-20 rounded-2xl bg-muted border border-dashed border-border flex items-center justify-center mb-6">
+                  <ng-icon name="lucideAlertCircle" class="size-10 text-warning"></ng-icon>
                 </div>
-                <h4 class="text-xl font-black text-zinc-50 mb-2">
+                <h4 class="text-xl font-black text-foreground mb-2">
                   Aucune vidéo détectée
                 </h4>
-                <p class="text-zinc-500 max-w-sm mb-8 font-medium">
+                <p class="text-muted-foreground max-w-sm mb-8 font-medium">
                   Nerra a besoin d'au moins une vidéo pour analyser votre stratégie. 
-                  La fonctionnalité <span class="text-violet-400 font-bold">Genesis</span> pour les lancements de chaînes est en cours de développement.
+                  La fonctionnalité <span class="text-primary font-bold">Genesis</span> pour les lancements de chaînes est en cours de développement.
                 </p>
-                <div class="px-4 py-2 bg-zinc-800 rounded-full text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+                <div class="px-4 py-2 bg-muted rounded-full text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                   Coming Soon • MVP v2
                 </div>
               </div>
@@ -105,7 +105,7 @@ import {
                       {{ analysisResult.channelStatus }}
                     </div>
                   </div>
-                  <p class="text-sm text-zinc-300">
+                  <p class="text-sm text-foreground/90">
                     {{ analysisResult.statusExplanation }}
                   </p>
                 </div>
@@ -113,52 +113,52 @@ import {
                 <!-- KPIs Section - 3 Columns -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div
-                    class="p-6 rounded-2xl bg-zinc-800/40 border border-zinc-700/50"
+                    class="p-6 rounded-2xl bg-muted/50 border border-border"
                   >
                     <p
-                      class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2"
+                      class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2"
                     >
                       Réactions audience
                     </p>
-                    <p class="text-2xl font-black text-zinc-50 mb-3">
+                    <p class="text-2xl font-black text-foreground mb-3">
                       {{ viewerRatio(analysisResult.metrics.engagement) }}
                     </p>
-                    <p class="text-xs text-zinc-500 mb-2">
+                    <p class="text-xs text-muted-foreground mb-2">
                       taux d'engagement:
                       {{ analysisResult.metrics.engagement.toFixed(1) }}%
                     </p>
                   </div>
                   <div
-                    class="p-6 rounded-2xl bg-zinc-800/40 border border-zinc-700/50"
+                    class="p-6 rounded-2xl bg-muted/50 border border-border"
                   >
                     <p
-                      class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2"
+                      class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2"
                     >
                       Découverte
                     </p>
-                    <p class="text-2xl font-black text-zinc-50 mb-3">
+                    <p class="text-2xl font-black text-foreground mb-3">
                       {{ (analysisResult.metrics.views / 1000).toFixed(1) }}k
                       vues
                     </p>
-                    <p class="text-xs text-zinc-400">
+                    <p class="text-xs text-muted-foreground">
                       tendance :
-                      <span class="font-bold capitalize">{{
+                      <span class="font-bold capitalize text-foreground">{{
                         analysisResult.metrics.trend
                       }}</span>
                     </p>
                   </div>
                   <div
-                    class="p-6 rounded-2xl bg-zinc-800/40 border border-zinc-700/50"
+                    class="p-6 rounded-2xl bg-muted/50 border border-border"
                   >
                     <p
-                      class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2"
+                      class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2"
                     >
                       Dernière vidéo
                     </p>
-                    <p class="text-2xl font-black text-zinc-50 mb-3">
+                    <p class="text-2xl font-black text-foreground mb-3">
                       {{ lastVideoDaysAgo !== null ? lastVideoDaysAgo + ' jours' : '--' }}
                     </p>
-                    <p class="text-xs text-zinc-400">
+                    <p class="text-xs text-muted-foreground">
                       {{ lastVideoDaysAgo !== null ? 'depuis la dernière publication' : 'Générer une analyse' }}
                     </p>
                   </div>
@@ -168,7 +168,7 @@ import {
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div class="space-y-3">
                     <p
-                      class="text-xs font-bold text-rose-500 uppercase tracking-widest flex items-center gap-2"
+                      class="text-xs font-bold text-danger uppercase tracking-widest flex items-center gap-2"
                     >
                       <ng-icon name="lucideTrendingDown"></ng-icon> À éviter
                     </p>
@@ -178,18 +178,18 @@ import {
                         track pattern.videoTitle
                       ) {
                         <div
-                          class="p-4 rounded-2xl border border-rose-500/20 bg-rose-500/10"
+                          class="p-4 rounded-2xl border border-danger/20 bg-danger/10"
                         >
-                          <p class="text-sm font-bold text-zinc-50 mb-2">
+                          <p class="text-sm font-bold text-foreground mb-2">
                             {{ pattern.videoTitle }}
                           </p>
-                          <p class="text-xs text-rose-400">
+                          <p class="text-xs text-danger">
                             {{ pattern.reason }}
                           </p>
                         </div>
                       }
                     } @else {
-                      <p class="text-xs text-zinc-500 italic">
+                      <p class="text-xs text-muted-foreground italic">
                         Aucun pattern à éviter
                       </p>
                     }
@@ -197,7 +197,7 @@ import {
 
                   <div class="space-y-3">
                     <p
-                      class="text-xs font-bold text-emerald-500 uppercase tracking-widest flex items-center gap-2"
+                      class="text-xs font-bold text-success uppercase tracking-widest flex items-center gap-2"
                     >
                       <ng-icon name="lucideTrendingUp"></ng-icon> À multiplier
                     </p>
@@ -207,18 +207,18 @@ import {
                         track pattern.videoTitle
                       ) {
                         <div
-                          class="p-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/10"
+                          class="p-4 rounded-2xl border border-success/20 bg-success/10"
                         >
-                          <p class="text-sm font-bold text-zinc-50 mb-2">
+                          <p class="text-sm font-bold text-foreground mb-2">
                             {{ pattern.videoTitle }}
                           </p>
-                          <p class="text-xs text-emerald-400">
+                          <p class="text-xs text-success">
                             {{ pattern.reason }}
                           </p>
                         </div>
                       }
                     } @else {
-                      <p class="text-xs text-zinc-500 italic">
+                      <p class="text-xs text-muted-foreground italic">
                         Aucun pattern à multiplier
                       </p>
                     }
@@ -227,48 +227,48 @@ import {
 
                 <!-- Recommendation Block -->
                 <div
-                  class="space-y-6 p-6 rounded-2xl bg-amber-500/10 border border-amber-500/30"
+                  class="space-y-6 p-6 rounded-2xl bg-warning/10 border border-warning/30"
                 >
                   <h4
-                    class="text-lg font-black text-zinc-50 flex items-center gap-2"
+                    class="text-lg font-black text-foreground flex items-center gap-2"
                   >
-                    <div class="size-2 bg-amber-500 rounded-full"></div>
+                    <div class="size-2 bg-warning rounded-full"></div>
                     Stratégie Recommandée
                   </h4>
 
                   <div class="space-y-4">
-                    <p class="text-base font-bold text-zinc-50">
+                    <p class="text-base font-bold text-foreground">
                       {{ analysisResult.recommendation.action }}
                     </p>
 
                     <div
-                      class="bg-zinc-800/40 p-4 rounded-xl border border-amber-500/30"
+                      class="bg-card/80 p-4 rounded-xl border border-warning/30"
                     >
                       <span
-                        class="text-xs font-bold text-amber-400 uppercase tracking-wider"
+                        class="text-xs font-bold text-warning uppercase tracking-wider"
                         >Pourquoi</span
                       >
-                      <p class="text-sm text-zinc-300 mt-2">
+                      <p class="text-sm text-foreground/90 mt-2">
                         {{ analysisResult.recommendation.proof }}
                       </p>
                     </div>
 
-                    <span class="text-xs text-zinc-500 italic">
+                    <span class="text-xs text-muted-foreground italic">
                       {{ analysisResult.recommendation.confidence }}
                     </span>
 
                     <button
                       (click)="showNextStep = !showNextStep"
-                      class="mt-4 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm transition-colors"
+                      class="mt-4 px-4 py-2 rounded-lg bg-warning hover:bg-warning/90 text-warning-foreground font-bold text-sm transition-colors"
                     >
                       {{ showNextStep ? 'Masquer' : 'Voir' }} la prochaine étape
                     </button>
 
                     @if (showNextStep) {
                       <div
-                        class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 animate-in fade-in slide-in-from-top-2 duration-300"
+                        class="p-4 rounded-xl bg-warning/10 border border-warning/30 animate-in fade-in slide-in-from-top-2 duration-300"
                       >
-                        <p class="text-sm text-zinc-300">
+                        <p class="text-sm text-foreground/90">
                           {{ analysisResult.recommendation.nextStep }}
                         </p>
                       </div>
@@ -277,13 +277,13 @@ import {
                 </div>
 
                 <!-- CTA : Générer ma décision (chaînage Audit → Decide) -->
-                <div class="mt-10 p-8 rounded-3xl bg-zinc-900 border border-violet-500/30 text-center">
+                <div class="mt-10 p-8 rounded-3xl bg-card border border-primary/30 text-center">
                   <div class="relative z-10">
-                    <h4 class="text-xl font-black text-zinc-50 mb-2">L'audit est terminé. Et maintenant ?</h4>
-                    <p class="text-zinc-500 text-sm mb-6 max-w-md mx-auto">Nerra va transformer ces insights en une décision concrète pour votre prochaine vidéo.</p>
+                    <h4 class="text-xl font-black text-foreground mb-2">L'audit est terminé. Et maintenant ?</h4>
+                    <p class="text-muted-foreground text-sm mb-6 max-w-md mx-auto">Nerra va transformer ces insights en une décision concrète pour votre prochaine vidéo.</p>
                     <button
                       (click)="goToDecision()"
-                      class="px-8 py-4 bg-violet-600 text-white rounded-2xl font-black text-sm hover:bg-violet-500 hover:scale-105 transition-all inline-flex items-center gap-3 group"
+                      class="px-8 py-4 bg-primary text-primary-foreground rounded-2xl font-black text-sm hover:bg-primary/90 hover:scale-105 transition-all inline-flex items-center gap-3 group"
                     >
                       <ng-icon name="lucideSparkles" class="w-5 h-5 group-hover:rotate-12 transition-transform"></ng-icon>
                       Générer ma décision
@@ -291,10 +291,10 @@ import {
                   </div>
                 </div>
 
-                <div class="pt-8 text-center text-zinc-500">
+                <div class="pt-8 text-center text-muted-foreground">
                   <button
                     (click)="analysisResult = null"
-                    class="text-xs font-bold hover:text-violet-400 transition-colors"
+                    class="text-xs font-bold hover:text-primary transition-colors"
                   >
                     Générer une nouvelle analyse
                   </button>
@@ -305,23 +305,23 @@ import {
                 class="flex flex-col items-center justify-center h-full text-center py-12"
               >
                 <div
-                  class="size-20 rounded-2xl bg-zinc-800 border border-dashed border-zinc-800/50 flex items-center justify-center mb-6"
+                  class="size-20 rounded-2xl bg-muted border border-dashed border-border flex items-center justify-center mb-6"
                 >
                   <ng-icon
                     name="lucideSparkles"
-                    class="size-10 text-zinc-400"
+                    class="size-10 text-muted-foreground"
                   ></ng-icon>
                 </div>
-                <h4 class="text-xl font-bold text-zinc-50 mb-2">
+                <h4 class="text-xl font-bold text-foreground mb-2">
                   Prêt pour l'analyse ?
                 </h4>
-                <p class="text-zinc-500 max-w-sm mb-8">
+                <p class="text-muted-foreground max-w-sm mb-8">
                   Obtenez un rapport personnalisé sur vos points forts et les
                   opportunités de croissance.
                 </p>
                 <button
                   hlmBtn
-                  class="px-8 py-6 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-lg"
+                  class="px-8 py-6 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg"
                   (click)="runAnalysis()"
                 >
                   Lancer l'audit stratégique
@@ -569,30 +569,30 @@ export class AiInsightsComponent implements OnInit {
   getStatusCardClass(status: string): string {
     switch (status.toLowerCase()) {
       case 'inactive':
-        return 'bg-rose-500/10 border-rose-500/30';
+        return 'bg-danger/10 border-danger/30';
       case 'stable':
-        return 'bg-zinc-800/40 border-zinc-700/50';
+        return 'bg-muted/50 border-border';
       case 'en_croissance':
-        return 'bg-emerald-500/10 border-emerald-500/30';
+        return 'bg-success/10 border-success/30';
       case 'en_déclin':
-        return 'bg-amber-500/10 border-amber-500/30';
+        return 'bg-warning/10 border-warning/30';
       default:
-        return 'bg-zinc-800/40 border-zinc-700/50';
+        return 'bg-muted/50 border-border';
     }
   }
 
   getStatusBadgeClass(status: string): string {
     switch (status.toLowerCase()) {
       case 'inactive':
-        return 'bg-rose-500 text-white';
+        return 'bg-danger text-danger-foreground';
       case 'stable':
-        return 'bg-zinc-700 text-zinc-50';
+        return 'bg-secondary text-secondary-foreground';
       case 'en_croissance':
-        return 'bg-emerald-500 text-white';
+        return 'bg-success text-success-foreground';
       case 'en_déclin':
-        return 'bg-amber-500 text-white';
+        return 'bg-warning text-warning-foreground';
       default:
-        return 'bg-zinc-700 text-zinc-50';
+        return 'bg-secondary text-secondary-foreground';
     }
   }
 

@@ -14,7 +14,7 @@ import { CommonModule } from '@angular/common';
           stroke="currentColor"
           stroke-width="12"
           fill="transparent"
-          class="text-slate-100"
+          class="text-muted"
         />
         <!-- Progress Circle -->
         <circle
@@ -35,7 +35,7 @@ import { CommonModule } from '@angular/common';
         <span class="text-5xl font-black font-heading tracking-tight" [class]="scoreTextClass">
           {{ score }}
         </span>
-        <span class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Score Global</span>
+        <span class="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Score Global</span>
       </div>
     </div>
   `
@@ -50,14 +50,14 @@ export class AuditScoreComponent {
     }
 
     get scoreColorClass() {
-        if (this.score >= 70) return 'text-emerald-500';
-        if (this.score >= 40) return 'text-amber-500';
-        return 'text-rose-500';
+        if (this.score >= 70) return 'text-success';
+        if (this.score >= 40) return 'text-warning';
+        return 'text-danger';
     }
 
     get scoreTextClass() {
-        if (this.score >= 70) return 'text-emerald-600';
-        if (this.score >= 40) return 'text-amber-600';
-        return 'text-rose-600';
+        if (this.score >= 70) return 'text-success';
+        if (this.score >= 40) return 'text-warning';
+        return 'text-danger';
     }
 }

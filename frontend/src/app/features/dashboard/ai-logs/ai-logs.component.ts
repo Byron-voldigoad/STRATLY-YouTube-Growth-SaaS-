@@ -62,30 +62,30 @@ export class AiLogsComponent implements OnInit {
   }
 
   scoreClass(score: number | null): string {
-    if (score === null) return 'text-zinc-500';
-    if (score >= 7) return 'text-emerald-400 font-bold';
-    if (score < 4) return 'text-rose-400 font-bold';
-    return 'text-amber-400 font-bold';
+    if (score === null) return 'text-muted-foreground';
+    if (score >= 7) return 'text-success font-bold';
+    if (score < 4) return 'text-danger font-bold';
+    return 'text-warning font-bold';
   }
 
   scoreBadgeClass(score: number | null): string {
-    if (score === null) return 'bg-zinc-800 text-zinc-400 border border-zinc-700';
-    if (score >= 7) return 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-    if (score < 4) return 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
-    return 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
+    if (score === null) return 'bg-muted text-muted-foreground border border-border';
+    if (score >= 7) return 'bg-success/10 text-success border border-success/20';
+    if (score < 4) return 'bg-danger/10 text-danger border border-danger/20';
+    return 'bg-warning/10 text-warning border border-warning/20';
   }
 
   logTypeBadge(logType: string): string {
     const map: Record<string, string> = {
-      workshop_concept: 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20',
-      workshop_brainstorm: 'bg-purple-500/10 text-purple-400 border border-purple-500/20',
-      workshop_concepts: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
-      decision_generation: 'bg-violet-500/10 text-violet-400 border border-violet-500/20',
-      title_generation: 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20',
-      audit: 'bg-amber-500/10 text-amber-400 border border-amber-500/20',
-      niche_detection: 'bg-teal-500/10 text-teal-400 border border-teal-500/20',
+      workshop_concept: 'bg-primary/10 text-primary border border-primary/20',
+      workshop_brainstorm: 'bg-primary/15 text-primary border border-primary/25',
+      workshop_concepts: 'bg-primary/10 text-primary border border-primary/20',
+      decision_generation: 'bg-primary/15 text-primary border border-primary/30',
+      title_generation: 'bg-success/10 text-success border border-success/20',
+      audit: 'bg-warning/10 text-warning border border-warning/20',
+      niche_detection: 'bg-success/10 text-success border border-success/20',
     };
-    return map[logType] ?? 'bg-zinc-800 text-zinc-400 border border-zinc-700';
+    return map[logType] ?? 'bg-muted text-muted-foreground border border-border';
   }
 
   formatJson(data: any): string {
