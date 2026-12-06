@@ -18,55 +18,46 @@ type PanelState = 'idle' | 'loading' | 'results' | 'error';
     ],
     template: `
     <!-- Backdrop -->
-    <div class="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 transition-opacity" (click)="close.emit()"></div>
+    <div class="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity" (click)="close.emit()"></div>
 
     <!-- Panel -->
     <div class="fixed z-50 transition-all duration-300 ease-out"
          [class]="getPanelPositionClasses()">
-        <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-[420px] max-h-[80vh] flex flex-col overflow-hidden">
+        <div class="bg-card text-card-foreground rounded-2xl shadow-2xl border border-border w-[420px] max-h-[80vh] flex flex-col overflow-hidden">
             
             <!-- Header -->
-            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-indigo-50 to-purple-50">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-border bg-primary/5">
                 <div class="flex items-center gap-3">
-                    <div class="size-9 rounded-xl bg-indigo-100 flex items-center justify-center">
-                        <ng-icon name="lucideTarget" class="size-5 text-indigo-600"></ng-icon>
+                    <div class="size-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                        <ng-icon name="lucideTarget" class="size-5 text-primary"></ng-icon>
                     </div>
                     <div>
-                        <h3 class="font-bold text-slate-900 text-sm">Niche Detector</h3>
-                        <p class="text-xs text-slate-500">Identifie tes thématiques</p>
+                        <h3 class="font-bold text-foreground text-sm">Niche Detector</h3>
+                        <p class="text-xs text-muted-foreground">Identifie tes thématiques</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1">
                     <!-- Position buttons -->
                     <button (click)="panelPosition = 'left'" 
                             class="p-1.5 rounded-lg transition-colors"
-                            [class.bg-indigo-100]="panelPosition === 'left'"
-                            [class.text-indigo-600]="panelPosition === 'left'"
-                            [class.text-gray-400]="panelPosition !== 'left'"
-                            [class.hover:bg-gray-100]="panelPosition !== 'left'"
+                            [ngClass]="panelPosition === 'left' ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
                             title="Gauche">
                         <ng-icon name="lucideChevronLeft" class="size-4"></ng-icon>
                     </button>
                     <button (click)="panelPosition = 'center'"
                             class="p-1.5 rounded-lg transition-colors"
-                            [class.bg-indigo-100]="panelPosition === 'center'"
-                            [class.text-indigo-600]="panelPosition === 'center'"
-                            [class.text-gray-400]="panelPosition !== 'center'"
-                            [class.hover:bg-gray-100]="panelPosition !== 'center'"
+                            [ngClass]="panelPosition === 'center' ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
                             title="Centre">
                         <ng-icon name="lucideMaximize2" class="size-4"></ng-icon>
                     </button>
                     <button (click)="panelPosition = 'right'"
                             class="p-1.5 rounded-lg transition-colors"
-                            [class.bg-indigo-100]="panelPosition === 'right'"
-                            [class.text-indigo-600]="panelPosition === 'right'"
-                            [class.text-gray-400]="panelPosition !== 'right'"
-                            [class.hover:bg-gray-100]="panelPosition !== 'right'"
+                            [ngClass]="panelPosition === 'right' ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
                             title="Droite">
                         <ng-icon name="lucideChevronRight" class="size-4"></ng-icon>
                     </button>
-                    <div class="w-px h-5 bg-gray-200 mx-1"></div>
-                    <button (click)="close.emit()" class="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors">
+                    <div class="w-px h-5 bg-border mx-1"></div>
+                    <button (click)="close.emit()" class="p-1.5 rounded-lg text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors">
                         <ng-icon name="lucideX" class="size-4"></ng-icon>
                     </button>
                 </div>
@@ -78,29 +69,22 @@ type PanelState = 'idle' | 'loading' | 'results' | 'error';
                 <!-- État: Idle -->
                 @if (state === 'idle') {
                 <div class="text-center py-8 space-y-4">
-                    <div class="size-16 rounded-2xl bg-indigo-50 flex items-center justify-center mx-auto">
-                        <ng-icon name="lucideTarget" class="size-8 text-indigo-500"></ng-icon>
+                    <div class="size-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto">
+                        <ng-icon name="lucideTarget" class="size-8 text-primary"></ng-icon>
                     </div>
                     <div>
-                        <p class="font-semibold text-slate-800">Détecte tes niches</p>
-                        <p class="text-sm text-slate-500 mt-1">L'IA va analyser tes vidéos et identifier les thématiques récurrentes de ta chaîne.</p>
+                        <p class="font-semibold text-foreground">Détecte tes niches</p>
+                        <p class="text-sm text-muted-foreground mt-1">L'IA va analyser tes vidéos et identifier les thématiques récurrentes de ta chaîne.</p>
                     </div>
                     <button (click)="runDetection()" 
                             [disabled]="!canRunDetection"
                             class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all"
-                            [class.bg-indigo-600]="canRunDetection"
-                            [class.text-white]="canRunDetection"
-                            [class.hover:bg-indigo-700]="canRunDetection"
-                            [class.shadow-lg]="canRunDetection"
-                            [class.shadow-indigo-200]="canRunDetection"
-                            [class.bg-gray-100]="!canRunDetection"
-                            [class.text-gray-400]="!canRunDetection"
-                            [class.cursor-not-allowed]="!canRunDetection">
+                            [ngClass]="canRunDetection ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20' : 'bg-muted text-muted-foreground cursor-not-allowed'">
                         <ng-icon name="lucideTarget" class="size-4"></ng-icon>
                         Lancer la détection
                     </button>
                     @if (!canRunDetection && lastDetectionVideoCount > 0) {
-                    <p class="text-xs text-amber-600 bg-amber-50 rounded-lg px-3 py-2">
+                    <p class="text-xs text-warning bg-warning/10 border border-warning/20 rounded-lg px-3 py-2">
                         ⚠️ Tu dois avoir publié au moins 3 nouvelles vidéos depuis la dernière détection ({{ currentVideoCount - lastDetectionVideoCount }} nouvelle(s) actuellement).
                     </p>
                     }
@@ -110,10 +94,10 @@ type PanelState = 'idle' | 'loading' | 'results' | 'error';
                 <!-- État: Loading -->
                 @if (state === 'loading') {
                 <div class="text-center py-12 space-y-4">
-                    <div class="size-12 rounded-full border-3 border-indigo-200 border-t-indigo-600 animate-spin mx-auto"></div>
+                    <div class="size-12 rounded-full border-3 border-primary/20 border-t-primary animate-spin mx-auto"></div>
                     <div>
-                        <p class="font-semibold text-slate-800">Analyse en cours...</p>
-                        <p class="text-sm text-slate-500">L'IA classifie tes {{ currentVideoCount }} vidéos par thème</p>
+                        <p class="font-semibold text-foreground">Analyse en cours...</p>
+                        <p class="text-sm text-muted-foreground">L'IA classifie tes {{ currentVideoCount }} vidéos par thème</p>
                     </div>
                 </div>
                 }
@@ -121,14 +105,14 @@ type PanelState = 'idle' | 'loading' | 'results' | 'error';
                 <!-- État: Error -->
                 @if (state === 'error') {
                 <div class="text-center py-8 space-y-4">
-                    <div class="size-12 rounded-2xl bg-red-50 flex items-center justify-center mx-auto">
-                        <ng-icon name="lucideAlertCircle" class="size-6 text-red-500"></ng-icon>
+                    <div class="size-12 rounded-2xl bg-danger/10 border border-danger/20 flex items-center justify-center mx-auto">
+                        <ng-icon name="lucideAlertCircle" class="size-6 text-danger"></ng-icon>
                     </div>
                     <div>
-                        <p class="font-semibold text-red-700">Erreur de détection</p>
-                        <p class="text-sm text-slate-500 mt-1">{{ errorMessage }}</p>
+                        <p class="font-semibold text-danger">Erreur de détection</p>
+                        <p class="text-sm text-muted-foreground mt-1">{{ errorMessage }}</p>
                     </div>
-                    <button (click)="runDetection()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition-colors">
+                    <button (click)="runDetection()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors">
                         Réessayer
                     </button>
                 </div>
@@ -139,33 +123,27 @@ type PanelState = 'idle' | 'loading' | 'results' | 'error';
                 <div class="space-y-4">
                     <!-- Niches détectées -->
                     <div>
-                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Niches détectées ({{ detectedNiches.length }})</p>
+                        <p class="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Niches détectées ({{ detectedNiches.length }})</p>
                         <div class="space-y-2">
                             @for (niche of detectedNiches; track niche.name) {
                             <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all hover:shadow-sm"
-                                   [class.border-indigo-300]="isNicheSelected(niche.name)"
-                                   [class.bg-indigo-50]="isNicheSelected(niche.name)"
-                                   [class.border-gray-200]="!isNicheSelected(niche.name)"
-                                   [class.bg-white]="!isNicheSelected(niche.name)">
+                                   [ngClass]="isNicheSelected(niche.name) ? 'border-primary/50 bg-primary/10' : 'border-border bg-card hover:border-primary/40'">
                                 <input type="checkbox" 
                                        [checked]="isNicheSelected(niche.name)"
                                        (change)="toggleNiche(niche.name)"
-                                       class="mt-0.5 size-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 accent-indigo-600">
+                                       class="mt-0.5 size-4 rounded border-input text-primary focus:ring-ring accent-primary">
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-center justify-between">
-                                        <span class="font-semibold text-sm text-slate-800">{{ niche.name }}</span>
-                                        <span class="text-xs font-medium px-2 py-0.5 rounded-full"
-                                              [class.bg-indigo-100]="isNicheSelected(niche.name)"
-                                              [class.text-indigo-700]="isNicheSelected(niche.name)"
-                                              [class.bg-gray-100]="!isNicheSelected(niche.name)"
-                                              [class.text-gray-600]="!isNicheSelected(niche.name)">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-semibold text-sm text-foreground">{{ niche.name }}</span>
+                                        <span class="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
+                                              [ngClass]="isNicheSelected(niche.name) ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'">
                                             {{ niche.videoCount }} vidéos
                                         </span>
                                     </div>
                                     <div class="flex items-center gap-2 mt-1">
-                                        <span class="text-xs text-slate-500">Moy. {{ niche.avgViews | number:'1.0-0' }} vues</span>
-                                        <span class="text-xs text-slate-400">·</span>
-                                        <span class="text-xs text-slate-400 truncate">{{ niche.keywords.slice(0, 3).join(', ') }}</span>
+                                        <span class="text-xs text-muted-foreground">Moy. {{ niche.avgViews | number:'1.0-0' }} vues</span>
+                                        <span class="text-xs text-muted-foreground">·</span>
+                                        <span class="text-xs text-muted-foreground truncate">{{ niche.keywords.slice(0, 3).join(', ') }}</span>
                                     </div>
                                 </div>
                             </label>
@@ -176,15 +154,15 @@ type PanelState = 'idle' | 'loading' | 'results' | 'error';
                     <!-- Outliers -->
                     @if (outliers.length > 0) {
                     <div>
-                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Autres ({{ outliers.length }})</p>
+                        <p class="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Autres ({{ outliers.length }})</p>
                         <div class="space-y-1.5">
                             @for (outlier of outliers; track outlier.id) {
-                            <div class="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 border border-gray-100">
+                            <div class="flex items-center justify-between p-2.5 rounded-lg bg-muted/50 border border-border">
                                 <div class="min-w-0 flex-1">
-                                    <p class="text-sm text-slate-700 truncate">{{ outlier.title }}</p>
-                                    <p class="text-xs text-slate-400">{{ outlier.reason }}</p>
+                                    <p class="text-sm text-foreground truncate">{{ outlier.title }}</p>
+                                    <p class="text-xs text-muted-foreground">{{ outlier.reason }}</p>
                                 </div>
-                                <span class="text-xs text-slate-500 ml-2 shrink-0">{{ outlier.views }} vues</span>
+                                <span class="text-xs text-muted-foreground ml-2 shrink-0">{{ outlier.views }} vues</span>
                             </div>
                             }
                         </div>
@@ -196,17 +174,13 @@ type PanelState = 'idle' | 'loading' | 'results' | 'error';
 
             <!-- Footer (visible seulement en mode résultats) -->
             @if (state === 'results') {
-            <div class="px-5 py-4 border-t border-gray-100 bg-gray-50/50">
+            <div class="px-5 py-4 border-t border-border bg-muted/40">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs text-slate-500">{{ selectedNiches.length }} niche(s) sélectionnée(s)</span>
+                    <span class="text-xs text-muted-foreground">{{ selectedNiches.length }} niche(s) sélectionnée(s)</span>
                     <button (click)="saveSelection()"
                             [disabled]="selectedNiches.length === 0"  
                             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
-                            [class.bg-indigo-600]="selectedNiches.length > 0"
-                            [class.text-white]="selectedNiches.length > 0"
-                            [class.hover:bg-indigo-700]="selectedNiches.length > 0"
-                            [class.bg-gray-100]="selectedNiches.length === 0"
-                            [class.text-gray-400]="selectedNiches.length === 0">
+                            [ngClass]="selectedNiches.length > 0 ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-muted text-muted-foreground cursor-not-allowed'">
                         <ng-icon name="lucideCheck" class="size-4"></ng-icon>
                         Sauvegarder
                     </button>

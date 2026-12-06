@@ -137,15 +137,9 @@ import {
   styles: [
     `
     /* ================================================
-       DESIGN TOKENS
+       DESIGN TOKENS (Theme-driven via global CSS vars)
        ================================================ */
     :host {
-      --nerra-accent: #7C5CFC;
-      --nerra-accent-glow: rgba(124, 92, 252, 0.3);
-      --nerra-bg: #09090b;
-      --nerra-stroke-color: #fafafa;
-      --nerra-text: #fafafa;
-      --nerra-text-muted: #71717a;
       --nerra-stroke-w: 6;
       --nerra-dash: 65;
 
@@ -181,7 +175,7 @@ import {
     /* Neutral strokes (left & right) */
     .nerra-stroke--1,
     .nerra-stroke--3 {
-      stroke: var(--nerra-stroke-color);
+      stroke: var(--nerra-loader-stroke, hsl(var(--foreground)));
       animation: nerraDrawErase 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
 
@@ -249,7 +243,7 @@ import {
       display: flex;
       align-items: center;
       justify-content: center;
-      background: var(--nerra-bg);
+      background: var(--nerra-loader-bg, hsl(var(--background)));
     }
 
     .nerra-center {
@@ -272,17 +266,6 @@ import {
       min-height: 200px;
     }
 
-    /* Adapt section strokes to current theme */
-    :host-context(:root:not(.dark)) .nerra-section .nerra-stroke--1,
-    :host-context(:root:not(.dark)) .nerra-section .nerra-stroke--3 {
-      stroke: #27272a;
-    }
-
-    :host-context(:root.dark) .nerra-section .nerra-stroke--1,
-    :host-context(:root.dark) .nerra-section .nerra-stroke--3 {
-      stroke: #d4d4d8;
-    }
-
     /* ================================================
        MESSAGES
        ================================================ */
@@ -291,7 +274,7 @@ import {
       font-size: 14px;
       font-weight: 500;
       letter-spacing: 0.01em;
-      color: var(--nerra-text-muted);
+      color: var(--nerra-loader-text, hsl(var(--muted-foreground)));
       text-align: center;
       animation: nerraMsgFade 0.4s ease-out;
     }
@@ -314,15 +297,6 @@ import {
     @keyframes nerraMsgReveal {
       from { opacity: 0; transform: translateY(6px) scale(0.96); }
       to   { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    /* ─── Section message adapts to theme ─── */
-    :host-context(:root:not(.dark)) .nerra-section .nerra-msg {
-      color: #71717a;
-    }
-
-    :host-context(:root.dark) .nerra-section .nerra-msg {
-      color: #a1a1aa;
     }
   `,
   ],
