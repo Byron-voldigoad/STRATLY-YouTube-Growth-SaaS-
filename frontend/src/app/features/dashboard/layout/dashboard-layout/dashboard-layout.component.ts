@@ -20,6 +20,7 @@ import {
   lucideHistory,
 } from '@ng-icons/lucide';
 import { NicheDetectorComponent } from '../../../../shared/components/niche-detector/niche-detector.component';
+import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle.component';
 
 interface NavItem {
   label: string;
@@ -39,6 +40,7 @@ interface NavItem {
     RouterLinkActive,
     NgIconComponent,
     NicheDetectorComponent,
+    ThemeToggleComponent,
   ],
   providers: [
     provideIcons({
