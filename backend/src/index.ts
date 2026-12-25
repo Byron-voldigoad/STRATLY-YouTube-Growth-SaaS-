@@ -8,6 +8,11 @@ import express from "express";
 import cors from "cors";
 import { supabase } from "./lib/supabase.js";
 import { logAiInteraction } from "./lib/logger.js";
+import {
+  AI_MODELS,
+  getGroqModelDefinitions,
+  generateWithRetry,
+} from "./lib/aiConfig.js";
 import { authMiddleware } from "./middleware/auth.middleware.js";
 import { processVideos } from "./videoProcessor.js";
 import {
@@ -34,37 +39,10 @@ const ai = genkit({
     openAI({
       apiKey: process.env.GROQ_API_KEY,
       baseURL: "https://api.groq.com/openai/v1",
-      models: [
-        {
-          name: "llama-3.3-70b-versatile",
-          info: {
-            label: "Llama 3.3 70B",
-            supports: {
-              multiturn: true,
-              media: false,
-              tools: false,
-              systemRole: true,
-            },
-          },
-          configSchema: z.any(),
-        },
-        {
-          name: "llama-3.2-11b-vision-preview",
-          info: {
-            label: "Llama 3.2 11B Vision",
-            supports: {
-              multiturn: true,
-              media: true,
-              tools: false,
-              systemRole: true,
-            },
-          },
-          configSchema: z.any(),
-        },
-      ],
+      models: getGroqModelDefinitions(z.any()),
     }),
   ],
-  model: "openai/llama-3.3-70b-versatile",
+  model: AI_MODELS.main,
 });
 
 // --- SCHÉMAS ---
@@ -282,6 +260,11 @@ export const analyzeChannelFlow = ai.defineFlow(
 
       if (thumbnailUrl) {
         try {
+          const contentType = thumbnailUrl.toLowerCase().endsWith(".webp")
+            ? "image/webp"
+            : thumbnailUrl.toLowerCase().endsWith(".png")
+              ? "image/png"
+              : "image/jpeg";
           const { output } = await ai.generate({
             model: "googleai/gemini-flash-latest",
             system:
@@ -290,7 +273,7 @@ export const analyzeChannelFlow = ai.defineFlow(
               {
                 text: "Analyse cette miniature YouTube. Extrais les éléments visuels principaux (labels), les couleurs dominantes (dominantColors au format rgb), et le texte visible (text). Renvoie uniquement un objet JSON valide.",
               },
-              { media: { url: thumbnailUrl } },
+              { media: { url: thumbnailUrl, contentType } },
             ],
             output: {
               format: "json",
@@ -449,8 +432,8 @@ ${
     const startTime = Date.now();
 
     try {
-      const genResponse = await ai.generate({
-        model: "openai/llama-3.3-70b-versatile",
+      const genResponse = await generateWithRetry(ai, {
+        model: AI_MODELS.main,
         system: `Tu es un analyste YouTube expert.
 Tu reçois des données réelles et calculées d'une chaîne.
 Si la chaîne contient 0 vidéo, considère-la comme une "Nouvelle Chaîne" et oriente ta recommandation vers le lancement (choix de niche, premier concept).
@@ -557,7 +540,7 @@ RÈGLES ABSOLUES :
         "audit",
         userPrompt,
         output || errorToLog,
-        "openai/llama-3.3-70b-versatile",
+        AI_MODELS.main,
         latencyMs,
       );
     }
@@ -593,7 +576,7 @@ RÈGLES ABSOLUES :
 
     // PERSISTANCE DANS SUPABASE
 
-    const { error: upsertError } = await supabase.from("ai_analyses").upsert(
+    const saveAnalysis = () => supabase.from("ai_analyses").upsert(
       {
         user_id: input.userId,
         channel_id: input.channelId,
@@ -603,9 +586,17 @@ RÈGLES ABSOLUES :
       },
       { onConflict: "user_id, channel_id, analysis_type" },
     );
-    if (upsertError) {
-      console.error("UPSERT ERROR in analyzeChannel:", upsertError);
-      throw new Error(`Failed to save analysis to DB: ${upsertError.message}`);
+    for (let attempt = 0; ; attempt++) {
+      const { error: upsertError } = await saveAnalysis();
+      if (!upsertError) break;
+      const temporary = /fetch failed|timeout|ECONNRESET|network/i.test(
+        String(upsertError.message) + ' ' + String(upsertError.details)
+      );
+      if (!temporary || attempt >= 2) {
+        console.error("UPSERT ERROR in analyzeChannel:", upsertError);
+        throw new Error('Failed to save analysis to DB: ' + upsertError.message);
+      }
+      await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
     }
 
     return validatedResult;
@@ -628,8 +619,8 @@ export const generateIdeasFlow = ai.defineFlow(
     const prompt = `Génère 5 idées de vidéos YouTube pour "${input.niche}". Top vidéos : ${input.topVideos.map((v) => v.title).join(", ")}. JSON array uniquement.`;
 
     const startTime = Date.now();
-    const { output } = await ai.generate({
-      model: "openai/llama-3.3-70b-versatile",
+    const { output } = await generateWithRetry<string[]>(ai, {
+      model: AI_MODELS.main,
       prompt,
       output: {
         schema: z.array(z.string()),
@@ -649,7 +640,7 @@ export const generateIdeasFlow = ai.defineFlow(
       "workshop_concept", // or ideas
       prompt,
       output,
-      "openai/llama-3.3-70b-versatile",
+      AI_MODELS.main,
       latencyMs,
     );
 
@@ -672,6 +663,9 @@ export const generateIdeasFlow = ai.defineFlow(
 );
 
 // FLOW 3: Importation YouTube
+type ChannelSnapshot = { subscribers: number; views: number; videos: number };
+const channelCheckCache = new Map<string, { expires: number; result: { stale: boolean; reasons: string[]; checkedAt: string } }>();
+const CHANNEL_CHECK_TTL = 60 * 60 * 1000;
 export const importYouTubeFlow = ai.defineFlow(
   {
     name: "importYouTube",
@@ -694,12 +688,18 @@ export const importYouTubeFlow = ai.defineFlow(
 
     // 1. Récupérer l'ID de la playlist "Uploads" de la chaîne et les détails de la chaîne
     let uploadsPlaylistId;
+    let channelId = input.channelId;
+    if (!channelId) {
+      const { data: profile, error } = await supabase.from("profiles")
+        .select("youtube_channel_id").eq("id", input.userId).single();
+      if (error) throw error;
+      channelId = profile?.youtube_channel_id;
+    }
+    if (!channelId) throw new Error("Aucune chaîne YouTube connectée.");
     const channelRes = await youtube.channels.list({
-      mine: !input.channelId,
-      id: input.channelId ? [input.channelId] : undefined,
-      part: ["snippet", "statistics", "contentDetails"], // Ajout de snippet et statistics
+      id: [channelId],
+      part: ["snippet", "statistics", "contentDetails"],
     });
-
     if (!channelRes.data.items || channelRes.data.items.length === 0) {
       throw new Error("Chaîne YouTube introuvable.");
     }
@@ -749,7 +749,7 @@ export const importYouTubeFlow = ai.defineFlow(
     }
 
     const today = new Date().toISOString().split("T")[0];
-    await supabase.from("channel_analytics").upsert(
+    const { error: channelSaveError } = await supabase.from("channel_analytics").upsert(
       {
         user_id: input.userId,
         channel_id: channel.id,
@@ -760,6 +760,8 @@ export const importYouTubeFlow = ai.defineFlow(
       },
       { onConflict: "channel_id, date" },
     );
+
+    if (channelSaveError) throw channelSaveError;
 
     const videoAnalyticData = videoStats.map((v) => ({
       user_id: input.userId,
@@ -774,11 +776,13 @@ export const importYouTubeFlow = ai.defineFlow(
     }));
 
     if (videoAnalyticData.length > 0) {
-      await supabase
+      const { error: videoSaveError } = await supabase
         .from("video_analytics")
         .upsert(videoAnalyticData, { onConflict: "video_id" });
+      if (videoSaveError) throw videoSaveError;
     }
 
+    channelCheckCache.delete(input.userId);
     return { success: true, count: videoAnalyticData.length };
   },
 );
@@ -826,8 +830,10 @@ export const detectNichesFlow = ai.defineFlow(
             `;
 
     const startTime = Date.now();
-    const { output } = await ai.generate({
-      model: "openai/llama-3.3-70b-versatile",
+    const { output } = await generateWithRetry<
+      z.infer<typeof NicheDetectionResultSchema>
+    >(ai, {
+      model: AI_MODELS.main,
       system: `Tu es un expert en classification thématique de contenus YouTube. NE RENVOIE QUE DU JSON VALIDE. Ton JSON DOIT contenir 'niches' et 'outliers'. Pas de markdown, pas de texte autour.`,
       prompt: promptText,
       output: {
@@ -848,7 +854,7 @@ export const detectNichesFlow = ai.defineFlow(
       "niche_detection",
       promptText,
       output,
-      "openai/llama-3.3-70b-versatile",
+      AI_MODELS.main,
       latencyMs,
     );
 
@@ -900,6 +906,41 @@ app.use((req, res, next) => {
 app.post("/analyzeChannel", authMiddleware, expressHandler(analyzeChannelFlow));
 app.post("/generateIdeas", authMiddleware, expressHandler(generateIdeasFlow));
 app.post("/importYouTube", authMiddleware, expressHandler(importYouTubeFlow));
+app.get("/youtube/status", authMiddleware, async (req, res) => {
+  const userId = req.userId;
+  if (!userId) return res.status(400).json({ error: "Utilisateur manquant" });
+  try {
+    const cached = channelCheckCache.get(userId);
+    if (cached && cached.expires > Date.now()) return res.json(cached.result);
+    const { data: profile, error: profileError } = await supabase.from("profiles")
+      .select("youtube_channel_id").eq("id", userId).single();
+    if (profileError) throw profileError;
+    const channelId = profile?.youtube_channel_id;
+    if (!channelId) return res.json({ stale: false, reasons: [], checkedAt: new Date().toISOString() });
+    const { data: latest, error } = await supabase.from("video_analytics")
+      .select("video_id").eq("user_id", userId).eq("channel_id", channelId)
+      .order("published_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    const feed = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`,
+      { signal: AbortSignal.timeout(10000) });
+    if (!feed.ok) throw new Error(`Flux YouTube indisponible : ${feed.status}`);
+    const xml = await feed.text();
+    if (!xml.includes("<feed")) throw new Error("Flux YouTube invalide");
+    const newestId = xml.match(/<yt:videoId>([^<]+)<\/yt:videoId>/)?.[1];
+    const reasons: string[] = [];
+    if (newestId && newestId !== latest?.video_id) reasons.push("Nouvelle vidéo publique détectée");
+    const result = { stale: reasons.length > 0, reasons, checkedAt: new Date().toISOString() };
+    if (channelCheckCache.size >= 1000) {
+      const oldest = channelCheckCache.keys().next().value;
+      if (oldest !== undefined) channelCheckCache.delete(oldest);
+    }
+    channelCheckCache.set(userId, { expires: Date.now() + CHANNEL_CHECK_TTL, result });
+    return res.json(result);
+  } catch (error) {
+    console.error("Channel feed check failed:", error);
+    return res.status(503).json({ error: "Flux YouTube indisponible" });
+  }
+});
 app.post("/detectNiches", authMiddleware, expressHandler(detectNichesFlow));
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));

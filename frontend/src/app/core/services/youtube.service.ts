@@ -76,6 +76,11 @@ export class YouTubeService {
     );
   }
 
+  async checkChannelStatus(): Promise<{ stale: boolean; reasons: string[]; checkedAt: string }> {
+    return firstValueFrom(this.http.get<{ stale: boolean; reasons: string[]; checkedAt: string }>(
+      `${environment.genkitApiUrl}/youtube/status`
+    ));
+  }
   /**
    * Récupère les statistiques historiques de la chaîne depuis Supabase
    */
@@ -88,11 +93,11 @@ export class YouTubeService {
       .select('*')
       .eq('user_id', profile.id)
       .eq('channel_id', profile.youtube_channel_id)
-      .order('date', { ascending: true })
+      .order('date', { ascending: false })
       .limit(30);
 
     if (error) throw error;
-    return data;
+    return data?.reverse() ?? [];
   }
 
   /**

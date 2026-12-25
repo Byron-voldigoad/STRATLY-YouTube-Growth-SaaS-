@@ -13,6 +13,7 @@
 
 import { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase.js";
+import { AI_MODELS, generateWithRetry } from "./lib/aiConfig.js";
 import { genkit, z } from "genkit";
 import { google } from "googleapis";
 import { logAiInteraction } from "./lib/logger.js";
@@ -99,6 +100,7 @@ export interface AuditInsights {
 /** Contexte utilisateur (vidéo en cours, etc.) */
 export interface UserContext {
   hasVideoInProgress: boolean;
+  selectedConcept?: string;
   videoInProgressTitle?: string;
   videoInProgressTopic?: string;
   additionalNotes?: string;
@@ -755,6 +757,8 @@ RÈGLES DE COHÉRENCE OBLIGATOIRES :
     : "";
 
   // Contexte utilisateur (vidéo en cours)
+  const selectedConceptBlock = userContext?.selectedConcept
+    ? "\nCONCEPT CHOISI : " + userContext.selectedConcept + "\nAdapte la décision à ce concept.\n" : "";
   const userCtxBlock = userContext?.hasVideoInProgress
     ? `
 CONTEXTE UTILISATEUR :
@@ -762,7 +766,7 @@ L'utilisateur a une vidéo en préparation : "${userContext.videoInProgressTitle
 Sujet : "${userContext.videoInProgressTopic || "Non précisé"}"
 ${userContext.additionalNotes ? `Notes : "${userContext.additionalNotes}"` : ""}
 IMPORTANT : Adapte ta décision pour qu'elle puisse s'appliquer à cette vidéo en cours. Ne propose PAS de changer de sujet si l'utilisateur a déjà un contenu en production.`
-    : "";
+    : selectedConceptBlock;
 
   // Types déjà expérimentés récemment
   const recentTypes = history
@@ -829,8 +833,8 @@ CONTRAINTES :
 ${auditInsights ? "- Ta décision DOIT être alignée avec les conclusions de l'audit IA ci-dessus." : ""}
 ${userContext?.hasVideoInProgress ? "- Adapte la décision à la vidéo en cours de préparation." : ""}`;
 
-  const { output } = await ai.generate({
-    model: "openai/llama-3.3-70b-versatile",
+  const { output } = await generateWithRetry(ai, {
+    model: AI_MODELS.main,
     system: `Tu es NERRA, un système de pilotage stratégique YouTube. Tu ne suggères pas — tu DÉCIDES.
 
 RÈGLES ABSOLUES :
@@ -920,7 +924,7 @@ ${rebootStatus.eligible ? `⚠️ PROTOCOLE REBOOT ACTIVÉ : Chaîne inactive de
     "decision_generation",
     promptText,
     output,
-    "openai/llama-3.3-70b-versatile",
+    AI_MODELS.main,
     latencyMs,
     inserted.id,
   );
@@ -940,26 +944,23 @@ ${rebootStatus.eligible ? `⚠️ PROTOCOLE REBOOT ACTIVÉ : Chaîne inactive de
  */
 export async function generateVideoConcepts(
   ai: ReturnType<typeof genkit>,
-  decisionId: string,
+  decisionId: string | null,
   userNotes?: string,
+  draft?: { userId: string; channelId: string; hypothesis?: string },
 ): Promise<{
   concepts: { idea: string; marketInsight: string }[];
   reasoning: string;
 }> {
   const supabase = getSupabase();
 
-  const { data: decision, error } = await supabase
-    .from("decisions")
-    .select("*")
-    .eq("id", decisionId)
-    .single();
-
-  if (error || !decision) {
-    console.error("[NERRA] generateVideoConcepts DB Error:", {
-      decisionId,
-      error,
-    });
-    throw new Error("Décision introuvable");
+  let decision: { user_id: string; channel_id: string; hypothesis: string; experiment_type: string };
+  if (draft) {
+    decision = { user_id: draft.userId, channel_id: draft.channelId,
+      hypothesis: draft.hypothesis || "Trouver un concept adapté à la chaîne", experiment_type: "à définir" };
+  } else {
+    const { data, error } = await supabase.from("decisions").select("*").eq("id", decisionId).single();
+    if (error || !data) throw new Error("Décision introuvable");
+    decision = data;
   }
 
   const { data: nicheData } = await supabase
@@ -1023,8 +1024,8 @@ ${marketContext}
 
 Propose 3 concepts qui exploitent des TROUS dans le marché : sujets recherchés mais mal couverts.`;
 
-  const { output } = await ai.generate({
-    model: "openai/llama-3.3-70b-versatile",
+  const { output } = await generateWithRetry(ai, {
+    model: AI_MODELS.main,
     system: `Tu es NERRA, un producteur stratégique YouTube.
 Tu génères EXACTEMENT 3 concepts de vidéos en te basant sur les DONNÉES DE TENDANCES YouTube fournies.
 
@@ -1050,9 +1051,9 @@ RÈGLES :
     "workshop_concepts",
     promptText,
     output,
-    "openai/llama-3.3-70b-versatile",
+    AI_MODELS.main,
     latencyMs,
-    decisionId,
+    decisionId || undefined,
   );
 
   if (!output) throw new Error("Échec de la génération de concepts");
@@ -1151,8 +1152,8 @@ ${marketData.contextString}
 
 L'idée est-elle une bonne opportunité marché ? Est-elle alignée avec la stratégie ?`;
 
-  const { output } = await ai.generate({
-    model: "openai/llama-3.3-70b-versatile",
+  const { output } = await generateWithRetry(ai, {
+    model: AI_MODELS.main,
     system: `Tu es NERRA, un producteur stratégique YouTube.
 On te soumet une idée de vidéo. Classe-la selon des critères STRICTS.
 
@@ -1212,7 +1213,7 @@ RÈGLES :
     "workshop_concept",
     promptText,
     output,
-    "openai/llama-3.3-70b-versatile",
+    AI_MODELS.main,
     latencyMs,
     decisionId,
     finalScore10, // <-- LE NOUVEAU PARAMÈTRE
@@ -1362,8 +1363,8 @@ ${userNotes ? `NOTES/SUGGESTIONS DE L'UTILISATEUR (À ÉVALUER ET INTÉGRER) :\n
 
 Plan de production avec scènes précises et suggestions musicales du MÊME GENRE.`;
 
-  const { output } = await ai.generate({
-    model: "openai/llama-3.3-70b-versatile",
+  const { output } = await generateWithRetry(ai, {
+    model: AI_MODELS.main,
     system: `Tu es NERRA, un directeur créatif YouTube. Tu opères dans N'IMPORTE QUELLE NICHE (gaming, finance, vlog, anime, tech, etc.). Adapte-toi au contexte du concept.
 
 ⛔ RÈGLES ANTI-HALLUCINATION (ABSOLUES — NON NÉGOCIABLES) :
@@ -1413,7 +1414,7 @@ RENVOIE UNIQUEMENT DU JSON VALIDE.`,
     "workshop_brainstorm",
     promptText,
     output,
-    "openai/llama-3.3-70b-versatile",
+    AI_MODELS.main,
     latencyMs,
     decisionId,
   );
@@ -1577,8 +1578,8 @@ ${benchmarkVideos
 
 Génère 3 titres qui appliquent l'expérience décidée tout en s'inspirant fortement de la structure des titres du BENCHMARK et en respectant le contexte utilisateur.`;
 
-  const { output } = await ai.generate({
-    model: "openai/llama-3.3-70b-versatile",
+  const { output } = await generateWithRetry(ai, {
+    model: AI_MODELS.main,
     system: `Tu es NERRA, un expert en titres YouTube optimisés pour le CTR.
 Tu génères EXACTEMENT 3 propositions de titres pour une vidéo YouTube.
 
@@ -1603,7 +1604,7 @@ RÈGLES :
     "title_generation",
     promptText,
     output,
-    "openai/llama-3.3-70b-versatile",
+    AI_MODELS.main,
     latencyMs,
   );
 
@@ -1663,8 +1664,8 @@ ${benchmarkVideos.map((v: any) => `- "${v.title}" (${v.views} vues)`).join("\n")
 
 Évalue ce titre en lui donnant une note sur 10. Assure-toi qu'il correspond bien au contexte de la vidéo. Si le titre est déjà optimal (9-10/10), ne propose pas d'optimisation. Sinon, donne un conseil pour l'optimiser en s'inspirant de CE QUI MARCHE GLOBALEMENT SUR YOUTUBE (cf: Benchmark).`;
 
-  const { output } = await ai.generate({
-    model: "openai/llama-3.3-70b-versatile",
+  const { output } = await generateWithRetry(ai, {
+    model: AI_MODELS.main,
     system: `Tu es NERRA, une stratège de croissance YouTube d'élite et une experte en psychologie de l'audience. Ta mission est d'auditer le titre proposé avec une exigence maximale.
 Ne sois pas simplement "gentille", sois stratégique. On n'est pas là pour faire une jolie vidéo, on est là pour dominer la niche.
 
@@ -1690,7 +1691,7 @@ RENVOIE UNIQUEMENT DU JSON VALIDE.`,
     "title_evaluation",
     promptText,
     output,
-    "openai/llama-3.3-70b-versatile",
+    AI_MODELS.main,
     latencyMs,
   );
 
@@ -1810,8 +1811,8 @@ INSTRUCTIONS (SUIS CET ORDRE) :
 5. Le prompt IA doit produire une image fidèle au thème RÉEL, pas au sens littéral du titre
 6. Dans 'inspiration', cite les vidéos de référence du benchmark par leurs TITRES EXACTS`;
 
-  const { output } = await ai.generate({
-    model: "openai/llama-3.3-70b-versatile",
+  const { output } = await generateWithRetry(ai, {
+    model: AI_MODELS.main,
     system: `Tu es NERRA, une directrice artistique spécialisée en miniatures YouTube à fort CTR.
 
 ÉTAPE PRÉALABLE OBLIGATOIRE — COMPRENDRE LE CONTENU :
@@ -1852,7 +1853,7 @@ RÈGLES DE BRIEF :
     "thumbnail_brief",
     promptText,
     output,
-    "openai/llama-3.3-70b-versatile",
+    AI_MODELS.main,
     latencyMs,
     decisionId,
   );

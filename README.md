@@ -2,7 +2,7 @@
 
 > **"L'utilisateur ne publie plus sans Nerra."**
 
-**Nerra** est un système de pilotage stratégique pour les créateurs YouTube. Contrairement aux outils d'analytics classiques, Nerra ne se contente pas d'informer — **il décide**.
+**Nerra** est un système de pilotage stratégique pour les créateurs YouTube. Contrairement aux outils d'analytics classiques, Nerra ne se contente pas d'informer — **il décide**. Il s'appuie sur une architecture robuste mêlant un frontend Angular, un backend Node.js orchestrant des modèles d'IA avancés (Llama 3.3 et Google Vision AI), et une base de données Supabase pour stocker et interpréter des données stratégiques.
 
 > ⚠️ **Ce projet est un logiciel propriétaire.** Toute reproduction, distribution ou utilisation non autorisée est strictement interdite. Voir la section [Licence](#-licence) ci-dessous.
 
@@ -88,15 +88,40 @@ Nerra utilise la **friction psychologique** pour créer une dépendance stratég
 
 ---
 
+## 🗄️ Schéma de la Base de Données (Supabase)
+
+Nerra utilise Supabase (PostgreSQL) pour stocker toutes les données stratégiques et analytiques. Voici un aperçu des tables principales :
+
+| Table | Description |
+| :--- | :--- |
+| `profiles` | Informations de profil utilisateur, y compris les détails du canal YouTube et le niveau d'abonnement. |
+| `ai_analyses` | Stocke les analyses générées par l'IA pour les canaux. |
+| `channel_analytics` | Données analytiques quotidiennes agrégées pour chaque canal. |
+| `content_suggestions` | Suggestions de contenu générées par l'IA (titres, descriptions, tags, miniatures). |
+| `growth_plans` | Plans de croissance mensuels avec objectifs et recommandations. |
+| `user_niches` | Niches détectées et sélectionnées pour les utilisateurs/canaux. |
+| `video_analytics` | Données analytiques détaillées pour chaque vidéo. |
+| `decisions` | Table centrale de Nerra, enregistrant les décisions stratégiques, les types d'expériences, les hypothèses, les résultats et les scores de confiance. |
+
+---
+
 ## 🛠️ Stack Technique
 
 | Couche | Technologie |
 | :--- | :--- |
-| **Frontend** | Angular 19, Tailwind CSS, Spartan UI |
-| **Backend** | Node.js, Express, Genkit |
-| **IA** | Llama 3.3 70B (via Groq), Google Vision AI (miniatures) |
-| **Base de données** | Supabase (PostgreSQL) |
-| **Données** | YouTube Data API v3 & Analytics API |
+## 🛠️ Stack Technique
+
+Nerra est construite sur une architecture moderne et performante :
+
+| Couche | Technologie | Détails |
+| :--- | :--- | :--- |
+| **Frontend** | Angular 19, Tailwind CSS, Spartan UI | Interface utilisateur réactive et intuitive. |
+| **Backend** | Node.js, Express, Genkit | Gère la logique métier, l'intégration API et l'orchestration de l'IA. Les modules clés incluent `auth.service.ts` (authentification), `decisionEngine.ts` (moteur de décision stratégique), `videoProcessor.ts` (traitement des données vidéo) et `youtubeAnalytics.ts` (intégration YouTube Data API). |
+| **IA** | Llama 3.3 70B (via Groq), Google Vision AI (miniatures) | **Llama 3.3 70B** est utilisé pour l'analyse stratégique des chaînes et la génération de recommandations. **Google Vision AI** est spécifiquement employé pour l'analyse visuelle des miniatures YouTube, extrayant des labels, des couleurs dominantes et du texte visible pour éclairer les décisions de contenu. |
+| **Base de données** | Supabase (PostgreSQL) | Stocke les profils utilisateurs, les analyses AI, les données analytiques des canaux et des vidéos, les suggestions de contenu, les plans de croissance, les niches utilisateurs et l'historique des décisions. |
+| **Données** | YouTube Data API v3 & Analytics API | Permet la récupération des statistiques détaillées des chaînes et des vidéos, y compris les vues, le temps de visionnage, l'engagement et les courbes de rétention. |
+
+---
 
 ---
 

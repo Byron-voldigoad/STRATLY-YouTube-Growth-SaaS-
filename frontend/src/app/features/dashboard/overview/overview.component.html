@@ -3,15 +3,39 @@
   <!-- ═══════════════════════════════════════════════════════ -->
   <!-- Welcome Banner                                         -->
   <!-- ═══════════════════════════════════════════════════════ -->
+  @if (syncMessage) {
+    <div role="status" class="rounded-xl border border-success/30 bg-success/10 p-4 text-sm text-foreground">
+      {{ syncMessage }}
+      <button (click)="syncMessage = ''" class="ml-2 font-bold text-primary">Fermer</button>
+    </div>
+  }
+  @if (syncError) {
+    <div role="alert" class="rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-foreground">
+      La synchronisation ou le chargement des données a échoué. Réessayez ou vérifiez la connexion YouTube.
+      <button (click)="syncError = false" class="ml-2 font-bold text-primary">Fermer</button>
+    </div>
+  }
+  @if (syncReasons.length > 0) {
+    <section role="status" class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-warning/40 bg-warning/10 p-4">
+      <div>
+        <h2 class="font-bold text-foreground">Votre chaîne a de nouvelles données</h2>
+        <p class="text-sm text-muted-foreground">{{ syncReasons.join(' · ') }}. Synchronisez pour actualiser le tableau de bord.</p>
+      </div>
+      <button (click)="triggerSync()" [disabled]="isImporting"
+        class="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:opacity-60">
+        {{ isImporting ? 'Synchronisation…' : 'Synchroniser maintenant' }}
+      </button>
+    </section>
+  }
   <section id="welcome-banner"
-    class="relative overflow-hidden rounded-2xl border border-border bg-card p-8 md:p-10">
+    class="relative overflow-hidden rounded-2xl border border-border bg-card p-5 md:p-6">
     <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
       <div class="space-y-2">
-        <h1 class="text-3xl md:text-4xl font-black tracking-tight text-foreground">
+        <h1 class="text-2xl md:text-3xl font-black tracking-tight text-foreground">
           Bienvenue, {{ userName }}
         </h1>
         <p class="text-muted-foreground font-medium text-sm md:text-base max-w-lg">
-          Voici les performances de votre chaîne cette semaine. Analysez, optimisez, dominez.
+          Suivez les performances de votre chaîne et préparez votre prochaine vidéo.
         </p>
       </div>
 
@@ -28,7 +52,7 @@
           [class]="isImporting ? 'animate-spin' : 'group-hover:rotate-12 transition-transform duration-300'"
           class="text-lg">
         </ng-icon>
-        {{ isImporting ? 'Synchronisation...' : 'Générer Insights' }}
+        {{ isImporting ? 'Synchronisation...' : 'Synchroniser la chaîne' }}
       </button>
     </div>
   </section>
@@ -159,9 +183,9 @@
                   </ng-icon>
                   {{ kpi.trend > 0 ? '+' : '' }}{{ kpi.trend }}%
                 </span>
-                <span class="text-muted-foreground font-medium">ce mois</span>
+                <span class="text-muted-foreground font-medium">depuis la mesure précédente</span>
               } @else {
-                <span class="text-muted-foreground font-medium px-1.5 py-0.5 bg-muted rounded-md text-[11px]">Stable ce mois</span>
+                <span class="text-muted-foreground font-medium px-1.5 py-0.5 bg-muted rounded-md text-[11px]">Stable depuis la mesure précédente</span>
               }
             </div>
           }
@@ -284,15 +308,12 @@
         }
       </div>
     } @else {
-      <!-- Empty state laboratoire -->
-      <div class="rounded-2xl border border-dashed border-border bg-muted/40 p-8 text-center">
-        <div class="w-12 h-12 rounded-xl bg-muted text-muted-foreground flex items-center justify-center mx-auto mb-3">
-          <ng-icon name="lucideBeaker" class="text-xl"></ng-icon>
+      <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-border bg-muted/30 p-4">
+        <div>
+          <p class="text-sm font-bold text-foreground">Aucune vidéo en évaluation</p>
+          <p class="text-sm text-muted-foreground">Les vidéos liées à une décision apparaîtront ici.</p>
         </div>
-        <p class="text-sm font-bold text-foreground mb-1">Aucune vidéo en évaluation</p>
-        <p class="text-xs font-medium text-muted-foreground max-w-xs mx-auto">
-          Publiez une vidéo depuis l'Atelier pour la voir apparaître ici.
-        </p>
+        <a href="/dashboard/decision" class="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90">Voir les décisions</a>
       </div>
     }
   </section>

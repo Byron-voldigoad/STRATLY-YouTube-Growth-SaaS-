@@ -177,6 +177,18 @@ export function createDecisionRoutes(ai: any): Router {
     }
   });
 
+  // Concepts avant la création d’une décision
+  router.post("/concept-ideas", authMiddleware, async (req, res) => {
+    try {
+      const { userId, channelId, hypothesis } = req.body;
+      if (!userId || !channelId) return res.status(400).json({ error: "Utilisateur et chaîne requis" });
+      const result = await generateVideoConcepts(ai, null, undefined, { userId, channelId, hypothesis });
+      res.json({ success: true, ...result });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || "Erreur génération concepts" });
+    }
+  });
+
   // Génère les suggestions de concepts
   router.post("/:id/concepts", authMiddleware, async (req, res) => {
     try {

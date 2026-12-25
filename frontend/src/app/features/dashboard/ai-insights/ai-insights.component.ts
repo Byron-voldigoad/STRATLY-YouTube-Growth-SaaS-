@@ -53,289 +53,11 @@ import {
       lucMinus: lucideMinus,
     }),
   ],
-  template: `
-    <div class="space-y-8 animate-in fade-in duration-700 pb-12">
-      <div class="space-y-6">
-        <section
-          hlmCard
-          class="border-border min-h-[500px] flex flex-col bg-card text-card-foreground overflow-hidden"
-        >
-          <div hlmCardHeader class="border-b border-border bg-card">
-            <h3 hlmCardTitle class="text-foreground">Audit IA de la chaîne</h3>
-            <p hlmCardDescription class="text-muted-foreground">
-              Cette analyse se base sur vos dernières vidéos.
-            </p>
-
-            @if (isAnalyzing) {
-              <div class="flex-1 flex items-center justify-center py-12">
-                <nerra-loader variant="section" message="L'IA parcourt vos données... Cela peut prendre jusqu'à 20 secondes."></nerra-loader>
-              </div>
-            } @else if (isGenesisFeatureUnavailable) {
-              <div class="flex flex-col items-center justify-center h-full text-center py-12 animate-in fade-in zoom-in duration-500">
-                <div class="size-20 rounded-2xl bg-muted border border-dashed border-border flex items-center justify-center mb-6">
-                  <ng-icon name="lucideAlertCircle" class="size-10 text-warning"></ng-icon>
-                </div>
-                <h4 class="text-xl font-black text-foreground mb-2">
-                  Aucune vidéo détectée
-                </h4>
-                <p class="text-muted-foreground max-w-sm mb-8 font-medium">
-                  Nerra a besoin d'au moins une vidéo pour analyser votre stratégie. 
-                  La fonctionnalité <span class="text-primary font-bold">Genesis</span> pour les lancements de chaînes est en cours de développement.
-                </p>
-                <div class="px-4 py-2 bg-muted rounded-full text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                  Coming Soon • MVP v2
-                </div>
-              </div>
-            } @else if (analysisResult) {
-              <div
-                class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700"
-              >
-                <!-- Status Badge Card - Prominent -->
-                <div
-                  [ngClass]="getStatusCardClass(analysisResult.channelStatus)"
-                  class="p-6 rounded-2xl border"
-                >
-                  <div class="flex items-center gap-3 mb-3">
-                    <div
-                      [ngClass]="
-                        getStatusBadgeClass(analysisResult.channelStatus)
-                      "
-                      class="px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider"
-                    >
-                      {{ analysisResult.channelStatus }}
-                    </div>
-                  </div>
-                  <p class="text-sm text-foreground/90">
-                    {{ analysisResult.statusExplanation }}
-                  </p>
-                </div>
-
-                <!-- KPIs Section - 3 Columns -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div
-                    class="p-6 rounded-2xl bg-muted/50 border border-border"
-                  >
-                    <p
-                      class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2"
-                    >
-                      Réactions audience
-                    </p>
-                    <p class="text-2xl font-black text-foreground mb-3">
-                      {{ viewerRatio(analysisResult.metrics.engagement) }}
-                    </p>
-                    <p class="text-xs text-muted-foreground mb-2">
-                      taux d'engagement:
-                      {{ analysisResult.metrics.engagement.toFixed(1) }}%
-                    </p>
-                  </div>
-                  <div
-                    class="p-6 rounded-2xl bg-muted/50 border border-border"
-                  >
-                    <p
-                      class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2"
-                    >
-                      Découverte
-                    </p>
-                    <p class="text-2xl font-black text-foreground mb-3">
-                      {{ (analysisResult.metrics.views / 1000).toFixed(1) }}k
-                      vues
-                    </p>
-                    <p class="text-xs text-muted-foreground">
-                      tendance :
-                      <span class="font-bold capitalize text-foreground">{{
-                        analysisResult.metrics.trend
-                      }}</span>
-                    </p>
-                  </div>
-                  <div
-                    class="p-6 rounded-2xl bg-muted/50 border border-border"
-                  >
-                    <p
-                      class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2"
-                    >
-                      Dernière vidéo
-                    </p>
-                    <p class="text-2xl font-black text-foreground mb-3">
-                      {{ lastVideoDaysAgo !== null ? lastVideoDaysAgo + ' jours' : '--' }}
-                    </p>
-                    <p class="text-xs text-muted-foreground">
-                      {{ lastVideoDaysAgo !== null ? 'depuis la dernière publication' : 'Générer une analyse' }}
-                    </p>
-                  </div>
-                </div>
-
-                <!-- Patterns (toAvoid / toRepeat) - Side by Side -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div class="space-y-3">
-                    <p
-                      class="text-xs font-bold text-danger uppercase tracking-widest flex items-center gap-2"
-                    >
-                      <ng-icon name="lucideTrendingDown"></ng-icon> À éviter
-                    </p>
-                    @if (analysisResult.patterns.toAvoid.length > 0) {
-                      @for (
-                        pattern of analysisResult.patterns.toAvoid;
-                        track pattern.videoTitle
-                      ) {
-                        <div
-                          class="p-4 rounded-2xl border border-danger/20 bg-danger/10"
-                        >
-                          <p class="text-sm font-bold text-foreground mb-2">
-                            {{ pattern.videoTitle }}
-                          </p>
-                          <p class="text-xs text-danger">
-                            {{ pattern.reason }}
-                          </p>
-                        </div>
-                      }
-                    } @else {
-                      <p class="text-xs text-muted-foreground italic">
-                        Aucun pattern à éviter
-                      </p>
-                    }
-                  </div>
-
-                  <div class="space-y-3">
-                    <p
-                      class="text-xs font-bold text-success uppercase tracking-widest flex items-center gap-2"
-                    >
-                      <ng-icon name="lucideTrendingUp"></ng-icon> À multiplier
-                    </p>
-                    @if (analysisResult.patterns.toRepeat.length > 0) {
-                      @for (
-                        pattern of analysisResult.patterns.toRepeat;
-                        track pattern.videoTitle
-                      ) {
-                        <div
-                          class="p-4 rounded-2xl border border-success/20 bg-success/10"
-                        >
-                          <p class="text-sm font-bold text-foreground mb-2">
-                            {{ pattern.videoTitle }}
-                          </p>
-                          <p class="text-xs text-success">
-                            {{ pattern.reason }}
-                          </p>
-                        </div>
-                      }
-                    } @else {
-                      <p class="text-xs text-muted-foreground italic">
-                        Aucun pattern à multiplier
-                      </p>
-                    }
-                  </div>
-                </div>
-
-                <!-- Recommendation Block -->
-                <div
-                  class="space-y-6 p-6 rounded-2xl bg-warning/10 border border-warning/30"
-                >
-                  <h4
-                    class="text-lg font-black text-foreground flex items-center gap-2"
-                  >
-                    <div class="size-2 bg-warning rounded-full"></div>
-                    Stratégie Recommandée
-                  </h4>
-
-                  <div class="space-y-4">
-                    <p class="text-base font-bold text-foreground">
-                      {{ analysisResult.recommendation.action }}
-                    </p>
-
-                    <div
-                      class="bg-card/80 p-4 rounded-xl border border-warning/30"
-                    >
-                      <span
-                        class="text-xs font-bold text-warning uppercase tracking-wider"
-                        >Pourquoi</span
-                      >
-                      <p class="text-sm text-foreground/90 mt-2">
-                        {{ analysisResult.recommendation.proof }}
-                      </p>
-                    </div>
-
-                    <span class="text-xs text-muted-foreground italic">
-                      {{ analysisResult.recommendation.confidence }}
-                    </span>
-
-                    <button
-                      (click)="showNextStep = !showNextStep"
-                      class="mt-4 px-4 py-2 rounded-lg bg-warning hover:bg-warning/90 text-warning-foreground font-bold text-sm transition-colors"
-                    >
-                      {{ showNextStep ? 'Masquer' : 'Voir' }} la prochaine étape
-                    </button>
-
-                    @if (showNextStep) {
-                      <div
-                        class="p-4 rounded-xl bg-warning/10 border border-warning/30 animate-in fade-in slide-in-from-top-2 duration-300"
-                      >
-                        <p class="text-sm text-foreground/90">
-                          {{ analysisResult.recommendation.nextStep }}
-                        </p>
-                      </div>
-                    }
-                  </div>
-                </div>
-
-                <!-- CTA : Générer ma décision (chaînage Audit → Decide) -->
-                <div class="mt-10 p-8 rounded-3xl bg-card border border-primary/30 text-center">
-                  <div class="relative z-10">
-                    <h4 class="text-xl font-black text-foreground mb-2">L'audit est terminé. Et maintenant ?</h4>
-                    <p class="text-muted-foreground text-sm mb-6 max-w-md mx-auto">Nerra va transformer ces insights en une décision concrète pour votre prochaine vidéo.</p>
-                    <button
-                      (click)="goToDecision()"
-                      class="px-8 py-4 bg-primary text-primary-foreground rounded-2xl font-black text-sm hover:bg-primary/90 hover:scale-105 transition-all inline-flex items-center gap-3 group"
-                    >
-                      <ng-icon name="lucideSparkles" class="w-5 h-5 group-hover:rotate-12 transition-transform"></ng-icon>
-                      Générer ma décision
-                    </button>
-                  </div>
-                </div>
-
-                <div class="pt-8 text-center text-muted-foreground">
-                  <button
-                    (click)="analysisResult = null"
-                    class="text-xs font-bold hover:text-primary transition-colors"
-                  >
-                    Générer une nouvelle analyse
-                  </button>
-                </div>
-              </div>
-            } @else {
-              <div
-                class="flex flex-col items-center justify-center h-full text-center py-12"
-              >
-                <div
-                  class="size-20 rounded-2xl bg-muted border border-dashed border-border flex items-center justify-center mb-6"
-                >
-                  <ng-icon
-                    name="lucideSparkles"
-                    class="size-10 text-muted-foreground"
-                  ></ng-icon>
-                </div>
-                <h4 class="text-xl font-bold text-foreground mb-2">
-                  Prêt pour l'analyse ?
-                </h4>
-                <p class="text-muted-foreground max-w-sm mb-8">
-                  Obtenez un rapport personnalisé sur vos points forts et les
-                  opportunités de croissance.
-                </p>
-                <button
-                  hlmBtn
-                  class="px-8 py-6 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg"
-                  (click)="runAnalysis()"
-                >
-                  Lancer l'audit stratégique
-                </button>
-              </div>
-            }
-          </div>
-        </section>
-      </div>
-    </div>
-  `,
+  templateUrl: './ai-insights.component.html',
 })
 export class AiInsightsComponent implements OnInit {
   isAnalyzing = false;
+  analysisError = '';
   isGenerating = false;
   showNextStep = false;
   showGenerateDecisionPrompt = false;
@@ -389,11 +111,11 @@ export class AiInsightsComponent implements OnInit {
           console.log('Analysis result successfully loaded from backend.');
         } else {
           this.analysisResult = null;
-          this.runAnalysis(true); // Auto-trigger pour le premier cycle
+          this.runAnalysis(); // Auto-trigger pour le premier cycle
         }
       } else {
         this.analysisResult = null;
-        this.runAnalysis(true); // Auto-trigger pour les nouveaux utilisateurs sans historique
+        this.runAnalysis(); // Auto-trigger pour les nouveaux utilisateurs sans historique
       }
 
       // 2. Récupérer les idées
@@ -422,6 +144,7 @@ export class AiInsightsComponent implements OnInit {
 
   async runAnalysis(forceSync = false) {
     this.isAnalyzing = true;
+    this.analysisError = '';
     try {
       const profile = await this.supabase.getProfile();
       
@@ -522,7 +245,17 @@ export class AiInsightsComponent implements OnInit {
       }
     } catch (err) {
       console.error('Analysis Error:', err);
-      alert("Erreur lors de l'analyse IA. Est-ce que le serveur est lancé ?");
+      const error = err as any;
+      const detail = String(error?.error?.error?.message || error?.error?.message || error?.message || '');
+      if (error?.status === 0) {
+        this.analysisError = 'Le serveur est inaccessible. Vérifiez qu’il est démarré puis réessayez.';
+      } else if (error?.status === 429 || error?.status === 503 || detail.includes('UNAVAILABLE')) {
+        this.analysisError = 'Le modèle IA est temporairement indisponible. Réessayez dans quelques instants.';
+      } else if (/supabase|fetch failed|timeout|save analysis|enregistr/i.test(detail)) {
+        this.analysisError = 'Impossible d’enregistrer l’audit. La base de données ne répond pas correctement. Réessayez.';
+      } else {
+        this.analysisError = 'L’audit n’a pas abouti. Réessayez. Si le problème persiste, consultez les journaux du serveur.';
+      }
     } finally {
       this.isAnalyzing = false;
     }

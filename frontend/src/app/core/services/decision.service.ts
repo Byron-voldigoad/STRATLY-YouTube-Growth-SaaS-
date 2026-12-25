@@ -157,6 +157,13 @@ export class DecisionService {
   /**
    * Génère 3 concepts/idées de vidéos pour une décision acceptée
    */
+  async generateDraftConcepts(userId: string, channelId: string, hypothesis?: string): Promise<{ concepts: { idea: string; marketInsight: string }[]; reasoning: string }> {
+    const response = await lastValueFrom(this.http.post<{ concepts: { idea: string; marketInsight: string }[]; reasoning: string }>(
+      `${this.apiUrl}/decisions/concept-ideas`, { userId, channelId, hypothesis }
+    ));
+    return response;
+  }
+
   async generateConcepts(
     decisionId: string,
     userNotes?: string,

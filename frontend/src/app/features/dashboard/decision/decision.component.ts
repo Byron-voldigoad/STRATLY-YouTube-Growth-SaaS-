@@ -65,6 +65,15 @@ export class DecisionComponent implements OnInit {
   decisionComplete = false;
   isActioning = false;
   showContextPopup = false;
+  showDecisionDetails = false;
+  readonly workshopLabels = ['Concept', 'Développement', 'Titre', 'Miniature', 'Publication'];
+  choosingConcept = true;
+  conceptMode: 'choice' | 'own' | 'ideas' = 'choice';
+  draftTitle = '';
+  draftTopic = '';
+  conceptError = '';
+  showOwnWorkshopConcept = false;
+  isLoadingDraft = false;
   hasNicheConfigured = false;
 
   currentDecision: Decision | null = null;
@@ -96,6 +105,11 @@ export class DecisionComponent implements OnInit {
   customConcept = '';
   conceptEvaluation: { score: number; feedback: string } | null = null;
   isEvaluatingConcept = false;
+  conceptEvaluationError = '';
+
+  get conceptFeedbackParts(): string[] {
+    return this.conceptEvaluation?.feedback.split(/(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ«])/u).filter(Boolean) ?? [];
+  }
 
   // Brainstorm workshop
   brainstormData: {
@@ -112,6 +126,7 @@ export class DecisionComponent implements OnInit {
     notesEvaluation: { score: number; feedback: string } | null;
   } | null = null;
   brainstormNotes = '';
+  brainstormError = '';
 
   thumbnailBrief: {
     visualElements: string[];
@@ -143,6 +158,13 @@ export class DecisionComponent implements OnInit {
       selected_title: this.selectedTitle || this.customTitle,
       thumbnail_brief: this.thumbnailBrief,
     });
+  }
+
+  openOwnWorkshopConcept() {
+    this.showOwnWorkshopConcept = true;
+    this.customConcept = '';
+    this.selectedConcept = '';
+    this.conceptEvaluation = null;
   }
 
   onSelectConcept(idea: string) {
@@ -222,18 +244,9 @@ export class DecisionComponent implements OnInit {
       }
 
       await this.loadDashboardData();
+      if (this.auditInsights) this.choosingConcept = true;
 
-      // Si on arrive depuis l'audit avec des insights, ouvrir directement la popup
-      if (this.auditInsights && !this.currentDecision) {
-        this.showContextPopup = true;
-      } else {
-        // Sinon, vérifier si l'utilisateur a déjà répondu dans la session courante
-        const hasAnswered = sessionStorage.getItem('nerra_context_answered');
-        if (!hasAnswered && !this.currentDecision) {
-           // Demander systématiquement s'il n'y a pas eu de réponse
-           this.showContextPopup = true;
-        }
-      }
+
     } catch (err) {
       console.error('[NERRA] Init error:', err);
     } finally {
@@ -266,11 +279,14 @@ export class DecisionComponent implements OnInit {
           .eq('user_id', profile.id)
           .eq('channel_id', profile.youtube_channel_id)
           .eq('verdict', 'PENDING')
-          .is('video_id', null) // CRITIQUE : Exclut les vidéos déjà publiées
+          .is('video_id', null) // Exclut les vidéos déjà publiées
+          .order('created_at', { ascending: false })
+          .limit(1)
           .maybeSingle();
 
         if (pending) {
           this.currentDecision = pending as Decision;
+          this.choosingConcept = false;
           if (pending.accepted_at && pending.workshop_step && pending.workshop_step > 1) {
             this.workshopStep = pending.workshop_step;
             this.selectedConcept = pending.selected_concept || '';
@@ -280,17 +296,57 @@ export class DecisionComponent implements OnInit {
             this.customTitle = pending.selected_title || '';
             this.thumbnailBrief = pending.thumbnail_brief || null;
           }
-        } else {
-          // Chercher la dernière décision évaluée pour l'afficher
-          const lastEvaluated = history.find((d) => d.verdict === 'VALIDATED' || d.verdict === 'FAILED');
-          if (lastEvaluated && !this.currentDecision) {
-            this.currentDecision = lastEvaluated;
-          }
         }
       }
     } catch (err) {
       console.error('[NERRA] Load data error:', err);
     }
+  }
+
+  resetConceptChoice() {
+    this.currentDecision = null;
+    this.choosingConcept = true;
+    this.conceptMode = 'choice';
+    this.conceptSuggestions = [];
+    this.conceptReasoning = '';
+    this.draftTitle = '';
+    this.draftTopic = '';
+    this.conceptError = '';
+    this.userCtx = { hasVideoInProgress: false };
+  }
+
+  async suggestDraftConcepts() {
+    if (!this.userId || !this.channelId || this.isLoadingDraft) return;
+    this.conceptMode = 'ideas';
+    this.isLoadingDraft = true;
+    this.conceptError = '';
+    try {
+      const result = await this.decisionService.generateDraftConcepts(
+        this.userId, this.channelId, this.auditInsights?.recommendedAction
+      );
+      this.conceptSuggestions = result.concepts;
+      this.conceptReasoning = result.reasoning;
+    } catch {
+      this.conceptError = 'Impossible de générer les idées. Réessayez.';
+    } finally {
+      this.isLoadingDraft = false;
+    }
+  }
+
+  async startWithConcept(concept: string, ownIdea: boolean) {
+    if (!concept.trim() || this.isGenerating) return;
+    this.userCtx = {
+      hasVideoInProgress: ownIdea,
+      selectedConcept: concept.trim(),
+      videoInProgressTitle: ownIdea ? this.draftTitle.trim() : undefined,
+      videoInProgressTopic: concept.trim(),
+    };
+    sessionStorage.setItem('nerra_user_ctx', JSON.stringify(this.userCtx));
+    const previous = this.currentDecision;
+    this.currentDecision = null;
+    await this.generateDecision();
+    if (this.currentDecision) this.choosingConcept = false;
+    else this.currentDecision = previous;
   }
 
   openContextPopup() {
@@ -315,7 +371,7 @@ export class DecisionComponent implements OnInit {
 
     try {
       // Passer le contexte utilisateur et les insights de l'audit
-      const userContext: UserContext | undefined = this.userCtx.hasVideoInProgress || this.userCtx.additionalNotes
+      const userContext: UserContext | undefined = this.userCtx.hasVideoInProgress || this.userCtx.selectedConcept || this.userCtx.additionalNotes
         ? this.userCtx
         : undefined;
 
@@ -354,7 +410,7 @@ export class DecisionComponent implements OnInit {
       this.evaluationValue = null;
 
       // Reset workshop state
-      this.workshopStep = this.userCtx.hasVideoInProgress ? 3 : 1;
+      this.workshopStep = this.userCtx.hasVideoInProgress ? 3 : this.userCtx.selectedConcept ? 2 : 1;
       this.conceptSuggestions = [];
       this.conceptReasoning = '';
       this.selectedConcept = '';
@@ -380,11 +436,14 @@ export class DecisionComponent implements OnInit {
         }
       }
 
-      if (this.workshopStep === 1) {
-        this.loadConceptSuggestions();
-      } else {
-        this.loadTitleSuggestions();
+      if (this.workshopStep > 1) {
+        this.customConcept = this.userCtx.selectedConcept || this.userCtx.videoInProgressTopic || '';
+        this.selectedConcept = this.customConcept;
+        await this.saveWorkshopState();
       }
+      if (this.workshopStep === 1) this.loadConceptSuggestions();
+      else if (this.workshopStep === 2) this.loadBrainstorm();
+      else this.loadTitleSuggestions();
     } catch (err) {
       console.error('[NERRA] Accept error:', err);
     } finally {
@@ -467,7 +526,7 @@ export class DecisionComponent implements OnInit {
       await this.loadDashboardData();
 
       // Ouvrir le popup de contexte pour une nouvelle décision
-      this.showContextPopup = true;
+      this.resetConceptChoice();
     } catch (err) {
       console.error('[NERRA] Skip error:', err);
     } finally {
@@ -484,10 +543,12 @@ export class DecisionComponent implements OnInit {
     this.thumbnailBrief = null;
     this.videoUrl = '';
     this.linkMessage = '';
-    this.openContextPopup();
+    this.resetConceptChoice();
   }
 
   viewDecision(decision: Decision) {
+    this.showDecisionDetails = false;
+    this.choosingConcept = false;
     this.currentDecision = decision;
     this.evaluationValue = null;
     this.lastEvaluationImprovement = null;
@@ -562,20 +623,31 @@ export class DecisionComponent implements OnInit {
     if (!this.currentDecision) return;
 
     this.isLoadingWorkshop = true;
-    this.brainstormData = null;
+    this.brainstormError = '';
     try {
-      this.brainstormData = await this.decisionService.brainstormConcept(
+      const result = await this.decisionService.brainstormConcept(
         this.currentDecision.id,
         this.customConcept,
         this.brainstormNotes || undefined,
       );
+      this.brainstormData = result;
       await this.saveWorkshopState();
       this.brainstormNotes = '';
     } catch (err) {
       console.error('[NERRA] Brainstorm error:', err);
+      this.brainstormError = "Le raffinement n’a pas abouti. Tes ajustements sont conservés, tu peux réessayer.";
     } finally {
       this.isLoadingWorkshop = false;
     }
+  }
+
+  async continueBrainstorm() {
+    if (this.isLoadingWorkshop) return;
+    if (this.brainstormNotes.trim()) {
+      await this.loadBrainstorm();
+      return;
+    }
+    this.confirmBrainstorm();
   }
 
   reloadBrainstorm() {
@@ -593,10 +665,11 @@ export class DecisionComponent implements OnInit {
   }
 
   async evaluateConcept() {
-    if (!this.currentDecision || !this.customConcept) return;
+    if (!this.currentDecision || !this.customConcept.trim() || this.isEvaluatingConcept) return;
 
     this.isEvaluatingConcept = true;
     this.conceptEvaluation = null;
+    this.conceptEvaluationError = '';
 
     try {
       this.conceptEvaluation = await this.decisionService.evaluateConcept(
@@ -605,6 +678,7 @@ export class DecisionComponent implements OnInit {
       );
     } catch (err) {
       console.error('[NERRA] Concept evaluation error:', err);
+      this.conceptEvaluationError = "Impossible d’obtenir l’avis de Nerra. Réessaie.";
     } finally {
       this.isEvaluatingConcept = false;
     }

@@ -1,47 +1,36 @@
-    <div class="space-y-8 animate-in fade-in zoom-in-95 duration-500 pb-12">
+    <div class="space-y-5 animate-in fade-in zoom-in-95 duration-500 pb-12">
 
       <!-- Header Bar : Mode + Tension Score -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-6 md:p-8 rounded-3xl border border-border relative overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div class="flex flex-col gap-1 relative z-10">
           <div class="flex items-center gap-3">
-            <h2 class="text-3xl font-black tracking-tight text-foreground">
+            <h2 class="text-2xl font-black tracking-tight text-foreground">
               Ta prochaine décision
             </h2>
             @if (modeInfo) {
               <span
-                class="px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider"
+                class="px-3 py-1 rounded-full text-xs font-bold"
                 [ngClass]="modeInfo.mode === 'PILOT'
                   ? 'bg-success/10 text-success border border-success/30'
                   : 'bg-primary/10 text-primary border border-primary/30'"
               >
                 <ng-icon [name]="modeInfo.mode === 'PILOT' ? 'lucideZap' : 'lucideShield'" class="w-3 h-3 inline-block mr-1"></ng-icon>
-                {{ modeInfo.mode }}
+                {{ modeInfo.mode === 'PILOT' ? 'Mode pilote' : 'Mode assisté' }}
               </span>
             }
           </div>
-          <p class="text-muted-foreground font-medium text-sm">
-            {{ modeInfo?.reason || 'Chargement...' }}
-          </p>
+          <p class="text-muted-foreground text-sm">Prépare ton expérience vidéo.</p>
         </div>
 
         <!-- Tension Score -->
         @if (tensionScore) {
-          <div class="relative z-10 flex items-center gap-4">
-            <div class="text-right">
-              <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Tension stratégique</p>
-              <p class="text-3xl font-black"
+          <div class="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5" [attr.title]="modeInfo?.reason">
+              <span class="text-xs font-bold text-muted-foreground">Tension stratégique</span>
+              <span class="text-sm font-black"
                 [ngClass]="tensionScore.score > 60 ? 'text-danger' : tensionScore.score > 30 ? 'text-warning' : 'text-success'"
               >
-                {{ tensionScore.score }}
-              </p>
-            </div>
-            <div class="w-16 h-16 rounded-2xl flex items-center justify-center"
-              [ngClass]="tensionScore.score > 60 ? 'bg-danger/10 border border-danger/30' : tensionScore.score > 30 ? 'bg-warning/10 border border-warning/30' : 'bg-success/10 border border-success/30'"
-            >
-              <ng-icon name="lucideFlame" class="w-7 h-7"
-                [ngClass]="tensionScore.score > 60 ? 'text-danger' : tensionScore.score > 30 ? 'text-warning' : 'text-success'"
-              ></ng-icon>
-            </div>
+                {{ tensionScore.score }}/100
+              </span>
           </div>
         }
       </div>
@@ -153,9 +142,70 @@
         </div>
       }
 
+      @else if (choosingConcept && hasNicheConfigured) {
+        <section class="rounded-3xl border border-border bg-card p-6 md:p-8 space-y-5">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-primary">Étape 1</p>
+            <h3 class="text-2xl font-black text-foreground">Trouver un concept</h3>
+            <p class="text-sm text-muted-foreground mt-1">Choisissez une idée proposée par Nerra ou partez de votre vidéo.</p>
+          </div>
+          @if (conceptMode === 'choice') {
+            @if (currentDecision) {
+              <div class="rounded-xl border border-border bg-muted/50 p-4">
+                <p class="text-sm text-foreground">Une décision est déjà en cours.</p>
+                <button (click)="choosingConcept = false" class="text-sm font-bold text-primary">Reprendre cette décision</button>
+              </div>
+            }
+            <div class="flex flex-wrap gap-3">
+              <button (click)="suggestDraftConcepts()" class="rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground">Générer des idées de vidéos</button>
+              <button (click)="conceptMode = 'own'" class="rounded-xl border border-border px-5 py-3 font-bold text-foreground">J’ai une idée de vidéo</button>
+            </div>
+          } @else if (conceptMode === 'own') {
+            <div class="space-y-3">
+              <label class="block text-sm font-bold text-foreground">Titre provisoire (facultatif)
+                <input [(ngModel)]="draftTitle" class="mt-1 w-full rounded-xl border border-input bg-background p-3" />
+              </label>
+              <label class="block text-sm font-bold text-foreground">Décris ton idée ou le sujet de ta vidéo
+                <textarea [(ngModel)]="draftTopic" rows="4" class="mt-1 w-full rounded-xl border border-input bg-background p-3"></textarea>
+              </label>
+              <button (click)="startWithConcept(draftTopic, true)" [disabled]="!draftTopic.trim()" class="rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground disabled:opacity-50">Continuer avec mon idée</button>
+            </div>
+          } @else {
+            @if (isLoadingDraft) {
+              <nerra-loader variant="section" message="Nerra génère des concepts..."></nerra-loader>
+            } @else {
+              @for (concept of conceptSuggestions; track concept.idea) {
+                <button (click)="startWithConcept(concept.idea, false)" class="block w-full rounded-xl border border-border p-4 text-left hover:border-primary">
+                  <span class="block font-bold text-foreground">{{ concept.idea }}</span>
+                  <span class="text-sm text-muted-foreground">{{ concept.marketInsight }}</span>
+                </button>
+              }
+              @if (conceptReasoning) { <p class="text-sm text-muted-foreground">{{ conceptReasoning }}</p> }
+              <button (click)="suggestDraftConcepts()" class="font-bold text-primary">Régénérer les idées</button>
+            }
+          }
+          @if (conceptError) { <p role="alert" class="text-sm text-danger">{{ conceptError }}</p> }
+          @if (conceptMode !== 'choice') {
+            <button (click)="conceptMode = 'choice'; conceptError = ''" class="block text-sm font-bold text-muted-foreground">Retour au choix</button>
+          }
+        </section>
+      }
       <!-- Decision Card -->
       @else if (currentDecision) {
         <div class="bg-card border border-primary/30 rounded-3xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700">
+          @if (currentDecision.accepted_at && currentDecision.verdict === 'PENDING') {
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4 md:px-6">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold uppercase tracking-wider text-primary">Décision en cours · {{ getExperimentLabel(currentDecision.experiment_type) }}</p>
+                <p class="mt-1 text-sm font-semibold text-foreground line-clamp-2">{{ currentDecision.hypothesis }}</p>
+              </div>
+              <button (click)="showDecisionDetails = !showDecisionDetails" [attr.aria-expanded]="showDecisionDetails"
+                class="rounded-lg border border-border px-3 py-2 text-xs font-bold text-muted-foreground hover:text-foreground">
+                {{ showDecisionDetails ? 'Masquer les détails' : 'Détails' }}
+              </button>
+            </div>
+          }
+          @if (!(currentDecision.accepted_at && currentDecision.verdict === 'PENDING') || showDecisionDetails) {
           <!-- Decision Header -->
           <div class="p-6 md:p-8 border-b border-border bg-card">
             <div class="flex items-center gap-3 mb-4">
@@ -191,8 +241,10 @@
             </h3>
           </div>
 
+          }
           <!-- Decision Details -->
-          <div class="p-6 md:p-8 space-y-6">
+          <div class="p-4 md:p-6 space-y-5">
+            @if (!(currentDecision.accepted_at && currentDecision.verdict === 'PENDING') || showDecisionDetails) {
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="p-4 rounded-2xl bg-muted/50 border border-border">
                 <p class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Variable testée</p>
@@ -207,7 +259,7 @@
               >
                 <p class="text-[10px] font-bold uppercase tracking-wider mb-1"
                   [ngClass]="currentDecision.baseline_value !== null ? 'text-muted-foreground' : 'text-warning'"
-                >Baseline</p>
+                >Référence actuelle</p>
                 @if (currentDecision.baseline_value !== null) {
                   <p class="text-sm font-bold text-foreground">{{ formatBaseline(currentDecision.baseline_value, currentDecision.target_metric) }}</p>
                   <p class="text-[10px] text-muted-foreground mt-0.5">{{ getBaselineContext(currentDecision.target_metric) }}</p>
@@ -229,6 +281,7 @@
               </div>
             }
 
+            }
             <!-- Resistance Warning -->
             @if (resistanceMessage) {
               <div class="p-4 rounded-2xl border-2 animate-in fade-in duration-300"
@@ -273,17 +326,17 @@
               <div class="space-y-6 pt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
 
                 <!-- Step Progress Bar -->
-                <div class="flex items-center gap-2">
-                  @for (step of [1, 2, 3, 4, 5]; track step) {
-                    <div class="flex-1 h-2 rounded-full transition-all duration-500"
-                      [ngClass]="{
-                        'bg-primary': workshopStep >= step,
-                        'bg-muted': workshopStep < step
-                      }"
-                    ></div>
+                <nav aria-label="Étapes de l’atelier" class="grid grid-cols-5 gap-2">
+                  @for (label of workshopLabels; track label; let i = $index) {
+                    <div class="min-w-0" [attr.aria-current]="workshopStep === i + 1 ? 'step' : null">
+                      <div class="h-1.5 rounded-full" [ngClass]="workshopStep >= i + 1 ? 'bg-primary' : 'bg-muted'"></div>
+                      <p class="mt-2 break-words text-[10px] font-bold sm:text-xs"
+                        [ngClass]="workshopStep === i + 1 ? 'text-primary' : 'text-muted-foreground'">
+                        {{ i + 1 }}. {{ label }}
+                      </p>
+                    </div>
                   }
-                  <span class="text-xs font-bold text-muted-foreground ml-2">{{ workshopStep }}/5</span>
-                </div>
+                </nav>
 
                 <!-- ═══ STEP 1: Idéation — Concept de vidéo ═══ -->
                 @if (workshopStep === 1) {
@@ -394,13 +447,58 @@
                         }
                       </div>
                     } @else {
-                      <button
-                        (click)="loadConceptSuggestions()"
-                        [disabled]="isLoadingWorkshop"
-                        class="w-full py-4 rounded-xl font-bold text-sm bg-primary/10 text-primary border-2 border-primary/30 hover:bg-primary/20 transition-all"
-                      >
-                        Générer des idées de vidéos
-                      </button>
+                      <div class="flex flex-wrap gap-3">
+                        <button
+                          (click)="loadConceptSuggestions()"
+                          [disabled]="isLoadingWorkshop"
+                          class="flex-1 py-4 rounded-xl font-bold text-sm bg-primary/10 text-primary border-2 border-primary/30 hover:bg-primary/20 transition-all"
+                        >Générer des idées de vidéos</button>
+                        <button
+                          (click)="openOwnWorkshopConcept()"
+                          class="flex-1 py-4 rounded-xl font-bold text-sm border-2 border-border text-foreground hover:border-primary/40 transition-all"
+                        >J’ai une idée de vidéo</button>
+                      </div>
+                      @if (showOwnWorkshopConcept) {
+                        <div class="mt-4 space-y-3">
+                          <label class="block text-sm font-bold text-foreground">Décris ton idée ou le sujet de ta vidéo
+                            <textarea [(ngModel)]="customConcept" (ngModelChange)="conceptEvaluation = null; conceptEvaluationError = ''" [disabled]="isEvaluatingConcept" rows="4"
+                              class="mt-2 w-full rounded-xl border border-input bg-background p-3 text-sm"
+                              placeholder="Ex. Un edit Naruto avec une montée en tension avant le combat"></textarea>
+                          </label>
+                          @if (conceptEvaluation) {
+                            <section role="status" class="rounded-2xl border border-primary/30 bg-primary/5 p-5 space-y-4">
+                              <div class="flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                  <span class="rounded-xl bg-primary/15 p-2 text-primary">
+                                    <ng-icon name="lucideSparkles" class="h-5 w-5"></ng-icon>
+                                  </span>
+                                  <div>
+                                    <h5 class="font-bold text-foreground">Avis de Nerra</h5>
+                                    <p class="text-xs text-muted-foreground">Évaluation de ton concept</p>
+                                  </div>
+                                </div>
+                                <span class="rounded-xl bg-primary/15 px-3 py-2 text-xl font-black text-primary">{{ conceptEvaluation.score }}/10</span>
+                              </div>
+                              <div class="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                                <div class="h-full rounded-full bg-primary" [style.width.%]="conceptEvaluation.score * 10"></div>
+                              </div>
+                              <div class="space-y-2 text-sm leading-relaxed text-foreground">
+                                @for (part of conceptFeedbackParts; track $index) {
+                                  <p>{{ part }}</p>
+                                }
+                              </div>
+                            </section>
+                          }
+                          @if (conceptEvaluationError) {
+                            <p role="alert" class="text-sm text-danger">{{ conceptEvaluationError }}</p>
+                          }
+                          <button (click)="conceptEvaluation ? confirmConcept() : evaluateConcept()"
+                            [disabled]="!customConcept.trim() || isEvaluatingConcept"
+                            class="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">
+                            {{ isEvaluatingConcept ? 'Évaluation en cours…' : conceptEvaluation ? 'Continuer avec cette idée' : 'Valider mon idée' }}
+                          </button>
+                        </div>
+                      }
                     }
                   </div>
                 }
@@ -592,7 +690,10 @@
                           ></textarea>
                         </div>
 
-                        <div class="flex gap-3">
+                        @if (brainstormError) {
+                          <p role="alert" class="text-sm text-danger">{{ brainstormError }}</p>
+                        }
+                        <div class="flex flex-wrap gap-3">
                           <button
                             (click)="workshopStep = 1"
                             class="px-4 py-2.5 rounded-xl text-xs font-bold border-2 border-border text-muted-foreground hover:border-primary/30 hover:text-foreground transition-all"
@@ -600,17 +701,11 @@
                             Retour
                           </button>
                           <button
-                            (click)="reloadBrainstorm()"
+                            (click)="continueBrainstorm()"
                             [disabled]="isLoadingWorkshop"
-                            class="px-4 py-2.5 rounded-xl text-xs font-bold border-2 border-border text-muted-foreground hover:border-primary/30 hover:bg-primary/10 hover:text-foreground transition-all disabled:opacity-50"
+                            class="flex-1 px-6 py-2.5 rounded-xl text-sm font-black bg-primary text-primary-foreground hover:bg-primary/90 transition-all disabled:opacity-50"
                           >
-                            Raffiner avec Nerra
-                          </button>
-                          <button
-                            (click)="confirmBrainstorm()"
-                            class="flex-1 px-6 py-2.5 rounded-xl text-sm font-black bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
-                          >
-                            Passer aux titres →
+                            {{ brainstormNotes.trim() ? 'Valider les ajustements' : 'Passer aux titres →' }}
                           </button>
                         </div>
                       </div>
@@ -1171,6 +1266,9 @@
 
       <!-- Stats Cards -->
       @if (tensionScore && tensionScore.totalDecisions > 0) {
+        <details class="rounded-2xl border border-border bg-card p-4">
+          <summary class="cursor-pointer text-sm font-bold text-foreground">Statistiques des décisions · {{ tensionScore.totalDecisions }}</summary>
+          <div class="mt-4">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div class="bg-card border border-border rounded-2xl p-5 text-center">
             <p class="text-3xl font-black text-foreground">{{ tensionScore.totalDecisions }}</p>
@@ -1189,17 +1287,19 @@
             <p class="text-xs font-bold text-muted-foreground uppercase mt-1">Ignorées</p>
           </div>
         </div>
+          </div>
+        </details>
       }
 
       <!-- Decision History (last 5) -->
       @if (decisionHistory.length > 0) {
-        <div class="bg-card border border-border rounded-3xl overflow-hidden">
-          <div class="p-6 border-b border-border">
+        <details class="bg-card border border-border rounded-2xl overflow-hidden">
+          <summary class="p-4 cursor-pointer">
             <h3 class="text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
               <ng-icon name="lucideHistory" class="w-5 h-5 text-muted-foreground"></ng-icon>
               Historique récent
             </h3>
-          </div>
+          </summary>
           <div class="divide-y divide-border">
             @for (decision of decisionHistory.slice(0, 5); track decision.id) {
               <div class="p-5 flex items-center gap-4 hover:bg-muted/40 transition-colors group cursor-pointer"
@@ -1245,7 +1345,7 @@
               </div>
             }
           </div>
-        </div>
+        </details>
       }
 
       <!-- Resisted Levers Table -->

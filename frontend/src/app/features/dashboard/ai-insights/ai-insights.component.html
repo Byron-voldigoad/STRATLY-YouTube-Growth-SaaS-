@@ -1,1 +1,109 @@
-<p>ai-insights works!</p>
+<div class="space-y-6 pb-12">
+  <header class="space-y-1">
+    <p class="text-xs font-bold uppercase tracking-widest text-primary">Analyse IA</p>
+    <h1 class="text-3xl font-black tracking-tight text-foreground">Audit de la chaîne</h1>
+    <p class="text-sm text-muted-foreground">Comprenez vos résultats et choisissez la prochaine expérience.</p>
+  </header>
+  @if (analysisError) {
+    <div role="alert" class="rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-foreground">
+      <p>{{ analysisError }}</p>
+      <button (click)="runAnalysis()" class="mt-3 font-bold text-primary">Réessayer l’audit</button>
+    </div>
+  }
+  @if (isAnalyzing) {
+    <section class="rounded-2xl border border-border bg-card p-8">
+      <nerra-loader variant="section" message="Analyse de vos données en cours…"></nerra-loader>
+    </section>
+  } @else if (isGenesisFeatureUnavailable) {
+    <section class="rounded-2xl border border-border bg-card p-6 space-y-2">
+      <h2 class="text-xl font-bold text-foreground">Aucune vidéo détectée</h2>
+      <p class="text-sm text-muted-foreground">Synchronisez une chaîne contenant au moins une vidéo pour lancer un audit.</p>
+    </section>
+  } @else if (analysisResult) {
+    <section class="rounded-2xl border border-border bg-card p-5 md:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold text-foreground">État de la chaîne</h2>
+        <span [ngClass]="getStatusBadgeClass(analysisResult.channelStatus)"
+          class="rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider">{{ analysisResult.channelStatus }}</span>
+      </div>
+      <p class="text-sm leading-relaxed text-muted-foreground">{{ analysisResult.statusExplanation }}</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="rounded-xl bg-muted/50 p-4">
+          <p class="text-xs font-semibold text-muted-foreground">Engagement</p>
+          <p class="mt-1 text-2xl font-black text-foreground">{{ analysisResult.metrics.engagement.toFixed(1) }} %</p>
+          <p class="text-xs text-muted-foreground">{{ viewerRatio(analysisResult.metrics.engagement) }}</p>
+        </div>
+        <div class="rounded-xl bg-muted/50 p-4">
+          <p class="text-xs font-semibold text-muted-foreground">Vues</p>
+          <p class="mt-1 text-2xl font-black text-foreground">{{ analysisResult.metrics.views | number }}</p>
+          <p class="text-xs text-muted-foreground">Tendance : {{ analysisResult.metrics.trend }}</p>
+        </div>
+        <div class="rounded-xl bg-muted/50 p-4">
+          <p class="text-xs font-semibold text-muted-foreground">Dernière publication</p>
+          <p class="mt-1 text-2xl font-black text-foreground">{{ lastVideoDaysAgo !== null ? lastVideoDaysAgo + ' jours' : 'Indisponible' }}</p>
+          <p class="text-xs text-muted-foreground">Depuis la publication</p>
+        </div>
+      </div>
+    </section>
+    <section class="rounded-2xl border border-primary/30 bg-primary/5 p-5 md:p-6 space-y-4">
+      <p class="text-xs font-bold uppercase tracking-widest text-primary">Action recommandée</p>
+      <h2 class="text-xl font-bold leading-snug text-foreground">{{ analysisResult.recommendation.action }}</h2>
+      <div class="rounded-xl bg-card border border-border p-4">
+        <h3 class="text-sm font-bold text-foreground">Éléments de justification</h3>
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{{ analysisResult.recommendation.proof }}</p>
+      </div>
+      <p class="text-xs text-muted-foreground">{{ analysisResult.recommendation.confidence }}</p>
+      <button (click)="showNextStep = !showNextStep" [attr.aria-expanded]="showNextStep"
+        class="rounded-lg border border-border bg-card px-4 py-2 text-sm font-bold text-foreground hover:bg-muted">
+        {{ showNextStep ? 'Masquer la prochaine étape' : 'Voir la prochaine étape' }}
+      </button>
+      @if (showNextStep) {
+        <p class="rounded-xl bg-muted/50 p-4 text-sm leading-relaxed text-foreground">{{ analysisResult.recommendation.nextStep }}</p>
+      }
+    </section>
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="rounded-2xl border border-border bg-card p-5 space-y-3">
+        <h2 class="text-base font-bold text-foreground">À éviter</h2>
+        @for (pattern of analysisResult.patterns.toAvoid; track pattern.videoTitle) {
+          <div class="border-l-2 border-danger/60 pl-3">
+            <p class="text-sm font-bold text-foreground">{{ pattern.videoTitle }}</p>
+            <p class="text-sm text-muted-foreground">{{ pattern.reason }}</p>
+          </div>
+        } @empty {
+          <p class="text-sm text-muted-foreground">Aucun exemple identifié.</p>
+        }
+      </div>
+      <div class="rounded-2xl border border-border bg-card p-5 space-y-3">
+        <h2 class="text-base font-bold text-foreground">À reproduire</h2>
+        @for (pattern of analysisResult.patterns.toRepeat; track pattern.videoTitle) {
+          <div class="border-l-2 border-success/60 pl-3">
+            <p class="text-sm font-bold text-foreground">{{ pattern.videoTitle }}</p>
+            <p class="text-sm text-muted-foreground">{{ pattern.reason }}</p>
+          </div>
+        } @empty {
+          <p class="text-sm text-muted-foreground">Aucun exemple identifié.</p>
+        }
+      </div>
+    </section>
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+      <div>
+        <h2 class="text-base font-bold text-foreground">Préparer la prochaine vidéo</h2>
+        <p class="text-sm text-muted-foreground">Transformez cet audit en expérience à réaliser.</p>
+      </div>
+      <button (click)="goToDecision()" class="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90">
+        Générer ma décision
+      </button>
+    </div>
+    <button (click)="analysisResult = null; showNextStep = false" class="text-sm font-semibold text-muted-foreground hover:text-primary">
+      Préparer une nouvelle analyse
+    </button>
+  } @else {
+    <section class="rounded-2xl border border-border bg-card p-8 text-center space-y-4">
+      <h2 class="text-xl font-bold text-foreground">Prêt pour l’analyse ?</h2>
+      <p class="text-sm text-muted-foreground">Identifiez les points forts et les possibilités de progression de votre chaîne.</p>
+      <button (click)="runAnalysis()" class="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90">
+        Lancer l’audit stratégique
+      </button>
+    </section>
+  }
+</div>

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import {
@@ -60,9 +60,13 @@ import { NerraLoaderComponent } from '../../../shared/components/nerra-loader/ne
   templateUrl: './overview.component.html',
   styleUrl: './overview.component.css',
 })
-export class OverviewComponent implements OnInit {
+export class OverviewComponent implements OnInit, OnDestroy {
+  syncReasons: string[] = [];
+  private checkTimer?: ReturnType<typeof setInterval>;
   isLoading = true;
   isImporting = false;
+  syncError = false;
+  syncMessage = '';
   hasData = false;
   userName = '';
 
@@ -135,9 +139,25 @@ export class OverviewComponent implements OnInit {
     } else {
       await this.loadData();
     }
+    void this.checkSyncStatus();
+    this.checkTimer = setInterval(() => { if (!document.hidden) void this.checkSyncStatus(); }, 60 * 60 * 1000);
   }
 
-  async loadData() {
+  private async checkSyncStatus() {
+    try {
+      const profile = await this.supabase.getProfile();
+      if (!profile?.youtube_channel_id) return;
+      const status = await this.youtubeService.checkChannelStatus();
+      this.syncReasons = status.stale ? status.reasons : [];
+    } catch (error) {
+      console.warn('Vérification YouTube indisponible', error);
+    }
+  }
+
+  ngOnDestroy() {
+    if (this.checkTimer) clearInterval(this.checkTimer);
+  }
+  async loadData(throwOnError = false) {
     this.isLoading = true;
     try {
       const [stats, videos] = await Promise.all([
@@ -155,6 +175,7 @@ export class OverviewComponent implements OnInit {
       }
     } catch (err) {
       console.error('Error loading analytics:', err);
+      if (throwOnError) throw err;
     } finally {
       this.isLoading = false;
     }
@@ -209,12 +230,22 @@ export class OverviewComponent implements OnInit {
 
   async triggerSync() {
     this.isImporting = true;
+    this.syncError = false;
+    this.syncMessage = '';
     try {
-      await this.youtubeService.importData();
-      await this.loadData();
+      const profile = await this.supabase.getProfile();
+      const response = await this.youtubeService.importData(profile?.youtube_channel_id || undefined);
+      const result = response?.result ?? response;
+      if (result?.success !== true || typeof result.count !== 'number') {
+        throw new Error('L\'import n\'a pas confirm\u00e9 la synchronisation.');
+      }
+      await this.loadData(true);
+      this.syncMessage = 'Synchronisation termin\u00e9e : ' + result.count + ' vid\u00e9o(s) import\u00e9e(s).';
+      this.syncReasons = [];
+      void this.checkSyncStatus();
     } catch (err) {
       console.error('Import failed:', err);
-      alert('Échec de la synchronisation. Vérifiez la console.');
+      this.syncError = true;
     } finally {
       this.isImporting = false;
     }

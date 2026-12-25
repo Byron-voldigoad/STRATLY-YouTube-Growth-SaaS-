@@ -1,3 +1,5 @@
+import { AI_MODELS } from "./lib/aiConfig.js";
+
 export interface VideoMetricsInfo {
   views: number;
   avgDuration: number;
@@ -398,37 +400,50 @@ export async function analyzeThumbnail(
   }
 }
 
+const keywordCache = new Map<string, { query: string; expiresAt: number }>();
+const KEYWORD_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const KEYWORD_CACHE_MAX_ENTRIES = 500;
+
 export async function extractKeywordsWithAI(
   idea: string,
   ai: KeywordAiLike,
 ): Promise<string> {
+  const key = idea.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!key) return "";
+
+  const cached = keywordCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.query;
+  if (cached) keywordCache.delete(key);
+
   try {
     const response = await ai.generate({
-      model: "openai/llama-3.3-70b-versatile",
-      system: `Tu es un extracteur d'entités SEO. Isole UNIQUEMENT le sujet principal (Nom, œuvre, concept central).
-  RÈGLES ABSOLUES :
-  1. Renvoie 1 à 4 mots MAXIMUM.
-  2. SUPPRIME le vocabulaire parasite (vidéo, créer, faire, minute, seconde). MAIS CONSERVE OBLIGATOIREMENT les mots qui définissent le format ou le genre artistique (ex: AMV, Edit, Clip, Short, Vlog, Recette, Tuto) car ils sont cruciaux pour le ciblage YouTube.
-  3. SUPPRIME les mots de narration (mettant, scène, comparant, pouvoirs, combat).
-  4. RENVOIE UNIQUEMENT LES MOTS-CLÉS BRUTS, sans ponctuation.`,
+      model: AI_MODELS.light,
+      system: `Tu es un extracteur d'entités SEO. Isole uniquement le sujet principal.
+Renvoie uniquement 1 à 4 mots-clés, sans explication ni ponctuation.
+Conserve les mots qui définissent le format ou le genre artistique (AMV, Edit, Clip, Short, Vlog, Recette, Tuto).
+Supprime les mots de liaison et le vocabulaire de narration.`,
       prompt: `Extrais l'entité de cette idée : "${idea}"`,
-      config: { temperature: 0.1 }
+      config: { temperature: 0.1 },
     });
 
-    const text = typeof (response as any).text === "string"
-      ? (response as any).text.replace(/^['"`]+|['"`]+$/g, "")
-      : typeof response.output === "string"
-        ? response.output.replace(/^['"`]+|['"`]+$/g, "")
-        : "";
+    const raw = typeof (response as any).text === "string"
+      ? (response as any).text
+      : typeof response.output === "string" ? response.output : "";
+    const query = raw.trim().replace(/^['"`]+|['"`]+$/g, "").trim().toLowerCase();
+    const words = query.split(/\s+/);
+    const valid = query.length > 0 && query.length <= 100 &&
+      words.length <= 4 && /^[\p{L}\p{N}]+(?:[ '-][\p{L}\p{N}]+)*$/u.test(query);
+    if (!valid) return extractKeywords(idea) || key;
 
-    const finalQuery = text ? text.trim().toLowerCase() : idea.slice(0, 30);
-    console.log(`[DEBUG NERRA] Idea: "${idea}" ---> Extracted Query: "${finalQuery}"`);
-    return finalQuery;
+    if (keywordCache.size >= KEYWORD_CACHE_MAX_ENTRIES) {
+      const oldest = keywordCache.keys().next().value;
+      if (oldest !== undefined) keywordCache.delete(oldest);
+    }
+    keywordCache.set(key, { query, expiresAt: Date.now() + KEYWORD_CACHE_TTL_MS });
+    return query;
   } catch (error) {
     console.error("extractKeywordsWithAI error:", error);
-    const finalQuery = extractKeywords(idea);
-    console.log(`[DEBUG NERRA] Idea: "${idea}" ---> Extracted Query: "${finalQuery}"`);
-    return finalQuery;
+    return extractKeywords(idea) || key;
   }
 }
 

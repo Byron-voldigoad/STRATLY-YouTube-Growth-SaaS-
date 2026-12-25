@@ -99,6 +99,7 @@ export interface AuditInsights {
 /** Contexte utilisateur (vidéo en cours, etc.) */
 export interface UserContext {
   hasVideoInProgress: boolean;
+  selectedConcept?: string;
   videoInProgressTitle?: string;
   videoInProgressTopic?: string;
   additionalNotes?: string;
