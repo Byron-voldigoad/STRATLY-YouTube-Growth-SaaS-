@@ -33,3 +33,7 @@ Thumbs.db
 
 .walkthrough_Audit.md
 ANGULAR_CONCEPTS.md
+# logs
+*.log
+backend/backend_log.txt
+backend/output.txt
