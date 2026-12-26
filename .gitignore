@@ -37,3 +37,5 @@ ANGULAR_CONCEPTS.md
 *.log
 backend/backend_log.txt
 backend/output.txt
+backend/final_backend_log.txt
+AUDIT.md
