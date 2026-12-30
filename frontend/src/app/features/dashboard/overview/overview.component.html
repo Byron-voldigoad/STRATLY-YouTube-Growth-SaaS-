@@ -29,7 +29,7 @@
   }
   <section id="welcome-banner"
     class="relative overflow-hidden rounded-2xl border border-border bg-card p-5 md:p-6">
-    <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+    <div class="relative z-10">
       <div class="space-y-2">
         <h1 class="text-2xl md:text-3xl font-black tracking-tight text-foreground">
           Bienvenue, {{ userName }}
@@ -39,21 +39,16 @@
         </p>
       </div>
 
-      <button
-        id="btn-generate-insights"
-        class="shrink-0 inline-flex items-center gap-2.5 px-6 py-3.5 text-sm font-bold text-primary-foreground rounded-xl transition-all duration-300 group
-               bg-primary hover:bg-primary/90
-               hover:-translate-y-0.5
-               focus:outline-none focus:ring-2 focus:ring-ring/40 focus:ring-offset-background"
-        (click)="triggerSync()"
-        [disabled]="isImporting">
-        <ng-icon
-          [name]="isImporting ? 'lucideLoader2' : 'lucideSparkles'"
-          [class]="isImporting ? 'animate-spin' : 'group-hover:rotate-12 transition-transform duration-300'"
-          class="text-lg">
-        </ng-icon>
-        {{ isImporting ? 'Synchronisation...' : 'Synchroniser la chaîne' }}
-      </button>
+      <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        @if (lastDataDate) {
+          <span>Données du {{ lastDataDate | date:'dd/MM/yyyy' }}</span>
+        }
+        <button (click)="triggerSync()" [disabled]="isImporting"
+          class="inline-flex items-center gap-1.5 font-semibold text-muted-foreground underline-offset-4 hover:text-primary hover:underline disabled:opacity-60">
+          <ng-icon name="lucideRefreshCw" [class.animate-spin]="isImporting"></ng-icon>
+          {{ isImporting ? 'Synchronisation…' : 'Actualiser' }}
+        </button>
+      </div>
     </div>
   </section>
 

@@ -1,8 +1,17 @@
 import { AI_MODELS } from "./lib/aiConfig.js";
 
 export interface VideoMetricsInfo {
-  views: number;
-  avgDuration: number;
+  views: number | null;
+  avgDuration: number | null;
+  averageViewPercentage: number | null;
+  engagedViews: number | null;
+  subscribersGained: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  periodStart: string;
+  periodEnd: string;
+  fetchedAt: string;
 }
 
 export interface RetentionPoint {
@@ -11,7 +20,7 @@ export interface RetentionPoint {
 }
 
 export interface KeyRetentionPoints {
-  at30s: number | null;
+  at10Percent: number | null;
   atHalf: number | null;
   dropPoint: number | null;
 }
@@ -71,7 +80,7 @@ function formatDate(date: Date): string {
   return date.toISOString().substring(0, 10);
 }
 
-function getDateRange90Days(): { startDate: string; endDate: string } {
+export function getDateRange90Days(): { startDate: string; endDate: string } {
   const endDate = new Date();
   const startDate = new Date();
   startDate.setDate(endDate.getDate() - 90);
@@ -82,6 +91,7 @@ export async function fetchVideoMetricsBatch(
   videoIds: string[],
   accessToken: string,
   channelId?: string,
+  basicOnly = false,
 ): Promise<Record<string, VideoMetricsInfo>> {
   if (!videoIds || videoIds.length === 0) {
     return {};
@@ -94,7 +104,7 @@ export async function fetchVideoMetricsBatch(
     ids: targetChannel,
     startDate,
     endDate,
-    metrics: "views,estimatedMinutesWatched,averageViewDuration",
+    metrics: basicOnly ? "views,averageViewDuration" : "views,engagedViews,averageViewDuration,averageViewPercentage,subscribersGained,likes,comments,shares",
     dimensions: "video",
     filters,
   });
@@ -113,6 +123,9 @@ export async function fetchVideoMetricsBatch(
     const json = await response.json();
 
     if (!response.ok) {
+      if (!basicOnly && response.status === 400) {
+        return fetchVideoMetricsBatch(videoIds, accessToken, channelId, true);
+      }
       return {};
     }
 
@@ -122,27 +135,34 @@ export async function fetchVideoMetricsBatch(
       return {};
     }
 
+    const headers: string[] = Array.isArray(data.columnHeaders)
+      ? data.columnHeaders.map((header: { name?: string }) => header.name ?? "") : [];
+    if (!headers.includes("video")) return {};
     const result: Record<string, VideoMetricsInfo> = {};
-
     for (const row of data.rows) {
-      if (!Array.isArray(row) || row.length < 4) {
-        continue;
-      }
-
-      const videoId = String(row[0]);
-      const views = Number(row[1]);
-      const avgDuration = Number(row[3]);
-
-      if (!videoId) {
-        continue;
-      }
-
+      if (!Array.isArray(row)) continue;
+      const videoId = String(row[headers.indexOf("video")] ?? "");
+      if (!videoId) continue;
+      const metric = (name: string): number | null => {
+        const index = headers.indexOf(name);
+        if (index < 0 || row[index] == null || row[index] === "") return null;
+        const value = Number(row[index]);
+        return Number.isFinite(value) ? value : null;
+      };
       result[videoId] = {
-        views: Number.isFinite(views) ? views : 0,
-        avgDuration: Number.isFinite(avgDuration) ? avgDuration : 0,
+        views: metric("views"),
+        avgDuration: metric("averageViewDuration"),
+        averageViewPercentage: metric("averageViewPercentage"),
+        engagedViews: metric("engagedViews"),
+        subscribersGained: metric("subscribersGained"),
+        likes: metric("likes"),
+        comments: metric("comments"),
+        shares: metric("shares"),
+        periodStart: startDate,
+        periodEnd: endDate,
+        fetchedAt: new Date().toISOString(),
       };
     }
-
     return result;
   } catch (error) {
     console.error("fetchCTRBatch error:", error);
@@ -223,7 +243,7 @@ export function getKeyRetentionPoints(
   curve: RetentionPoint[],
 ): KeyRetentionPoints {
   if (!curve || curve.length === 0) {
-    return { at30s: null, atHalf: null, dropPoint: null };
+    return { at10Percent: null, atHalf: null, dropPoint: null };
   }
 
   const sorted = [...curve].sort((a, b) => a.ratio - b.ratio);
@@ -257,7 +277,7 @@ export function getKeyRetentionPoints(
   }
 
   return {
-    at30s: findClosest(0.1),
+    at10Percent: findClosest(0.1),
     atHalf: findClosest(0.5),
     dropPoint,
   };

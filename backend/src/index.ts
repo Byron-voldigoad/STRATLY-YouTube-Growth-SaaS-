@@ -15,8 +15,10 @@ import {
 } from "./lib/aiConfig.js";
 import { authMiddleware } from "./middleware/auth.middleware.js";
 import { processVideos } from "./videoProcessor.js";
+import { getVideoAuditMetrics } from "./lib/videoAuditMetrics.js";
+import { rankAuditEvidence, formatAuditEvidence } from "./lib/auditEvidence.js";
 import {
-  fetchVideoMetricsBatch,
+  type VideoMetricsInfo,
   fetchRetentionCurve,
   getKeyRetentionPoints,
   fetchNicheTrends,
@@ -178,15 +180,16 @@ export const analyzeChannelFlow = ai.defineFlow(
 
     const { videos: processedVideos, channelStats } = processVideos(rawVideos);
 
-    const filteredVideos = processedVideos.filter((v) => !v.isOutlier);
+    // Atypical videos can be useful evidence; do not discard them based on title heuristics.
+    const filteredVideos = processedVideos;
 
-    let analyticsData: Record<string, { views: number; avgDuration: number }> =
+    let analyticsData: Record<string, VideoMetricsInfo> =
       {};
 
     let retentionMap: Record<
       string,
       {
-        at30s: number | null;
+        at10Percent: number | null;
         atHalf: number | null;
         dropPoint: number | null;
       }
@@ -206,13 +209,12 @@ export const analyzeChannelFlow = ai.defineFlow(
     if (accessToken) {
       const videoIds = filteredVideos.map((v) => v.videoId);
 
-      analyticsData = await fetchVideoMetricsBatch(
-        videoIds,
-        accessToken,
-        input.channelId,
+      analyticsData = await getVideoAuditMetrics(
+        input.userId, input.channelId, videoIds, accessToken,
       );
 
-      const top5Ids = channelStats.bestVideoIds.slice(0, 5);
+      const top5Ids = rankAuditEvidence(filteredVideos, analyticsData)
+        .filter((e) => e.level !== "insufficient").slice(0, 5).map((e) => e.video.videoId);
 
       for (const videoId of top5Ids) {
         const curve = await fetchRetentionCurve(
@@ -249,9 +251,8 @@ export const analyzeChannelFlow = ai.defineFlow(
       }
     > = {};
 
-    const top3Videos = promptVideos
-      .filter((v) => channelStats.bestVideoIds.includes(v.videoId))
-      .slice(0, 3);
+    const top3Videos = rankAuditEvidence(promptVideos, analyticsData)
+      .filter((e) => e.level !== "insufficient").slice(0, 3).map((e) => e.video);
 
     for (const video of top3Videos) {
       const thumbnailUrl = input.videos.find(
@@ -319,7 +320,7 @@ export const analyzeChannelFlow = ai.defineFlow(
       const analysesLines = promptVideos
         .filter((v) => thumbnailAnalyses[v.videoId])
         .map((v) => {
-          if (v.contentType === "clip") return null;
+
 
           const t = thumbnailAnalyses[v.videoId];
           if (t.missing) {
@@ -341,91 +342,40 @@ export const analyzeChannelFlow = ai.defineFlow(
       }
     }
 
+    const evidence = rankAuditEvidence(promptVideos, analyticsData);
+    const candidates = evidence.filter((e) => e.level !== "insufficient");
+    const context = candidates.slice(0, 12).map((e) => {
+      const r = retentionMap[e.video.videoId];
+      return formatAuditEvidence(e) + (r ? ` | Courbe échantillonnée : ratio de visionnage à 10%=${r.at10Percent ?? "indisponible"}, point de baisse=${r.dropPoint ?? "indisponible"}` : "");
+    }).join("\n") || "Aucune preuve exploitable";
+    const other = evidence.filter((e) => !candidates.slice(0, 12).includes(e))
+      .slice(0, 15).map(formatAuditEvidence).join("\n") || "Aucune";
     const userPrompt = `Analyse cette chaîne YouTube.
+Niche sélectionnée : ${userNiche}
+Vues totales de la chaîne : ${input.channelStats.viewCount}
+Vidéos disponibles : ${filteredVideos.length}
+Dernière publication : ${channelStats.lastPublishedDaysAgo ?? "inconnue"} jours
+Engagement global historique pondéré (likes + commentaires / vues) : ${channelStats.avgEngagement.toFixed(2)} %
 
-STATISTIQUES GLOBALES :
-- Format dominant : ${channelStats.topContentType}
-- Engagement moyen historique de la chaîne : ${channelStats.avgEngagement.toFixed(2)}%
-- Niche OBLIGATOIRE : ${userNiche ?? "Non renseignée"}
-  (aucune recommandation hors de cette niche)
-- Vues totales de la chaîne : ${input.channelStats.viewCount}
-- Vidéos analysées : ${filteredVideos.length}
-- Nombre exact de vidéos : ${filteredVideos.length}
-- Dernière publication : il y a ${channelStats.lastPublishedDaysAgo ?? "inconnu"} jours
-- Intervalle moyen entre publications : ${channelStats.avgDaysBetweenPublications ?? "inconnu"} jours
+CANDIDATS PRIORITAIRES, classés par heuristique de volume et attention sur la période Analytics :
+${context}
 
-VIDÉO OUTLIER DÉTECTÉE :
-${
-  filteredVideos.length < processedVideos.length
-    ? processedVideos
-        .filter((v) => v.isOutlier)
-        .map(
-          (v) =>
-            `- "${v.title}" | ${v.viewCount} vues | ${v.engagementRate.toFixed(2)}% engagement | HORS NICHE`,
-        )
-        .join("\n")
-    : "Aucune"
-}
+AUTRES OBSERVATIONS (échantillon limité) :
+${other}
 
-MEILLEURES VIDÉOS (par taux d'engagement) :
-${
-  channelStats.bestVideoIds
-    .map((id) => promptVideos.find((v) => v.videoId === id))
-    .filter(Boolean)
-    .slice(0, 3)
-    .map(
-      (v) =>
-        `- "${v!.title}" | ${v!.contentType} | ${v!.engagementRate.toFixed(2)}% engagement | ${v!.viewCount} vues`,
-    )
-    .join("\n") || "Données insuffisantes"
-}
+OBSERVATIONS VISUELLES (aucune causalité démontrée) :
+${thumbnailsPromptSection}
 
-PIRES VIDÉOS (par taux d'engagement) :
-${
-  channelStats.worstVideoIds
-    .map((id) => promptVideos.find((v) => v.videoId === id))
-    .filter(Boolean)
-    .slice(0, 3)
-    .map(
-      (v) =>
-        `- "${v!.title}" | ${v!.contentType} | ${v!.engagementRate.toFixed(2)}% engagement | ${v!.viewCount} vues`,
-    )
-    .join("\n") || "Données insuffisantes"
-}
+TENDANCES EXTERNES, contexte uniquement :
+${nicheTrends.slice(0, 10).map((t) => `${t.title} | ${t.channelTitle} | ${t.views} vues`).join("\n") || "Indisponibles"}
 
-TOUTES LES VIDÉOS ANALYSÉES :
-${promptVideos
-  .map((v) => {
-    const analytics = analyticsData[v.videoId];
-    const retention = retentionMap[v.videoId];
-
-    const ctrInfo = analytics
-      ? ` | Avg Duration: ${analytics.avgDuration.toFixed(1)}s`
-      : "";
-    const retentionInfo = retention?.at30s
-      ? ` | Rétention 30s: ${(retention.at30s * 100).toFixed(0)}%`
-      : "";
-    const dropInfo = retention?.dropPoint
-      ? ` | Décrochage à: ${(retention.dropPoint * 100).toFixed(0)}% de la vidéo`
-      : "";
-
-    return `- "${v.title}" | ${v.contentType} | ${v.engagementRate.toFixed(2)}% engagement | ${v.viewCount} vues | ${v.viewsPerDay.toFixed(0)} vues/jour${ctrInfo}${retentionInfo}${dropInfo}`;
-  })
-  .join("\n")}
-
-TENDANCES DE LA NICHE "${userNiche}" :
-${
-  nicheTrends.length > 0
-    ? nicheTrends
-        .slice(0, 10)
-        .map(
-          (trend, index) =>
-            `${index + 1}. "${trend.title}" par ${trend.channelTitle} - ${trend.views.toLocaleString()} vues`,
-        )
-        .join("\n")
-    : "Aucune tendance"
-}
-    `;
+Les formats inconnus restent inconnus. Les catégories de titres ne prouvent pas le format.
+Les vues cumulées et les métriques de période sont distinctes. Les champs indisponibles ne valent pas zéro.
+Niveau promising indique un signal exploratoire, pas une preuve statistique établie.
+Justifie action avec des titres et chiffres de la liste prioritaire lorsque possible.
+Si les données sont insuffisantes, propose un test et indique la limite. Ne déduis pas la qualité du hook ou du montage des chiffres seuls.
+Ne compare pas directement des formats différents ou inconnus comme s'ils étaient identiques.
+Réponds uniquement avec le JSON conforme au schéma demandé.`;
 
     let output: any = null;
     let errorToLog: any = null;
@@ -434,80 +384,15 @@ ${
     try {
       const genResponse = await generateWithRetry(ai, {
         model: AI_MODELS.main,
-        system: `Tu es un analyste YouTube expert.
-Tu reçois des données réelles et calculées d'une chaîne.
-Si la chaîne contient 0 vidéo, considère-la comme une "Nouvelle Chaîne" et oriente ta recommandation vers le lancement (choix de niche, premier concept).
-
-RÈGLES ABSOLUES :
-1. Tu assignes un statut à la chaîne dans channelStatus selon ces critères stricts :
-   - Si 0 vidéo : 'stable' (avec statusExplanation précisant que c'est une nouvelle chaîne).
-   - 'inactive' si lastPublishedDaysAgo > 90.
-   - 'en_déclin' si trend est baisse ET lastPublishedDaysAgo > 30.
-   - 'en_croissance' si avgEngagement > 5% ET lastPublishedDaysAgo < 30.
-   - 'stable' dans tous les autres cas.
-   statusExplanation explique en une phrase pourquoi ce statut en citant les chiffres réels ou l'absence de vidéos.
-2. Tu donnes UNE SEULE recommandation
-   - Si 0 vidéo : Propose un angle de lancement basé sur la niche.
-   - Sinon : Basée sur la data.
-   dans recommendation.action.
-   Cette recommandation doit être
-   une instruction concrète et spécifique
-   qui répond à : QUOI faire,
-   dans quel FORMAT, et POURQUOI maintenant.
-
-   ⚠️ RÈGLE ANTI-HALLUCINATION : Si le "Format dominant" est "clip" (Shorts), TU AS L'INTERDICTION ABSOLUE D'UTILISER LE MOT "MINIATURE" OU "THUMBNAIL" dans toute ta réponse (action, proof, nextStep, statusExplanation). Les Shorts n'ont pas de miniatures. Parle plutôt d'améliorer l'accroche (hook) ou le montage rythmé.
-
-   Exemples de mauvaises recommandations :
-   - 'Créer plus de contenu similaire' ❌
-   - 'Améliorer le taux d engagement' ❌
-   - 'Poster plus régulièrement' ❌
-
-   Exemples de bonnes recommandations :
-   - 'Refais une vidéo AMV fairy tail style
-     — c est ton format le plus engageant
-     avec 20% de réactions sur 15 vues' ✅
-   - 'Arrête les compilations mixte —
-     0% d engagement sur 8 vidéos testées,
-     concentre toi sur un seul anime par vidéo' ✅
-
-   La recommandation doit nommer
-   un format ou un type de contenu précis,
-   pas une direction générale.
-3. Le champ proof DOIT contenir des chiffres
-   issu des données fournies — pas d'invention
-4. Si une donnée manque, tu écris
-   "Données insuffisantes" — jamais une valeur inventée
-5. Tu ignores les vidéos marquées isOutlier: true
-6. engagementContext compare l'engagement
-   à la moyenne historique de la chaîne fournie
-7. Le champ confidence doit contenir EXACTEMENT
-   cette phrase et rien d'autre :
-   'Basé sur [nombre] vidéos analysées'
-   où [nombre] est remplacé par le nombre réel
-   de vidéos dans le dataset fourni.
-   N'utilise pas de mots comme Faible, Moyenne,
-   Forte ou tout autre jugement qualitatif.
-8. patterns.toAvoid et patterns.toRepeat
-   utilisent uniquement des titres présents
-   dans les données fournies — aucun titre inventé
-9. RENVOIE UNIQUEMENT DU JSON VALIDE.
-   Aucun texte avant ou après.
-   Aucun bloc markdown.
-10. La niche indiquée dans
-    'Niche OBLIGATOIRE' du prompt
-    est une contrainte absolue.
-    Toutes tes recommandations doivent
-    être cohérentes avec cette niche.
-    Si la niche est 'Non renseignée',
-    déduis la niche implicite depuis
-    les titres des vidéos et reste
-    cohérent avec elle.
-11. Si une vidéo outlier est listée dans VIDÉO OUTLIER DÉTECTÉE, tu dois OBLIGATOIREMENT la mentionner dans statusExplanation en expliquant qu'elle représente X% des vues totales mais qu'elle est hors-niche. C'est l'insight le plus important à communiquer.
-12. Tu dois commenter la régularité de publication dans engagementContext ou statusExplanation. Si la dernière publication date de plus de 30 jours, c'est un signal négatif à mentionner explicitement. Si l'intervalle moyen dépasse 14 jours, mentionne que la fréquence est insuffisante pour la croissance.
-13. Tu dois analyser les TENDANCES DE LA NICHE fournies et les mentionner dans recommendation.proof si elles sont pertinentes pour étayer ta recommandation. Si aucune tendance n'est fournie, ignore cette règle.
-14. Si ANALYSE DES MINIATURES est disponible, utilise ces informations pour enrichir recommendation.proof. Si une vidéo performante a du texte visible et des couleurs vives dans sa miniature, mentionne-le comme facteur de succès. Si une vidéo a une MINIATURE ABSENTE, mentionne explicitement que l'absence de miniature personnalisée est probablement l'une des causes de ses mauvaises performances, SAUF si la vidéo est identifiée comme un format court, 'clip', ou Short (ex: titre contenant #shorts, mots-clés liés aux jeux mobiles/édits) car les Shorts n'ont PAS de miniature personnalisée sur YouTube. Ne recommande JAMAIS de miniature pour un Short.
-15. RÈGLE ABSOLUE POUR LES SHORTS : Toute vidéo dont le 'Format' (contentType) est noté comme 'clip' est UN SHORT. Pour ces vidéos 'clip', TU NE DOIS JAMAIS MENTIONNER L'ABSENCE DE MINIATURE, NI DANS 'À éviter', NI DANS 'Pourquoi', NI DANS 'Stratégie Recommandée'. C'est interdit, car ça donne de mauvais conseils à l'utilisateur.
-    `,
+        system: `Tu es un analyste YouTube. Utilise uniquement les observations fournies.
+Donne une action concrète et une preuve citant les titres et les métriques pertinentes.
+Privilégie les candidats prioritaires et distingue observation, hypothèse et test.
+Ne présente aucune corrélation comme une cause. N'invente ni format, ni métrique, ni évolution.
+Ne recommande pas d'éviter une vidéo sur le seul taux de réactions.
+Sans historique comparable, indique stable et une évolution indéterminée.
+confidence doit être exactement "Basé sur ${filteredVideos.length} vidéos analysées".
+toRepeat et toAvoid ne peuvent citer que des titres des candidats prioritaires. Ces listes peuvent être vides.
+Réponds en JSON conforme au schéma.`,
         prompt: userPrompt,
         output: {
           format: "json",
@@ -553,12 +438,19 @@ RÈGLES ABSOLUES :
     const result = output;
 
     // Validation post-génération
-    const allowedTitles = new Set(promptVideos.map((v) => v.title));
+    const allowedTitles = new Set(candidates.slice(0, 12).map((e) => e.video.title));
 
     const validatedResult = {
       ...result,
+      // This flow receives a snapshot, not comparable historical periods.
+      channelStatus: channelStats.lastPublishedDaysAgo !== null && channelStats.lastPublishedDaysAgo > 90
+        ? "inactive" as const : "stable" as const,
+      statusExplanation: `Dernière publication : ${channelStats.lastPublishedDaysAgo ?? "date inconnue"}${channelStats.lastPublishedDaysAgo === null ? "" : " jours"}. Évolution de la chaîne indéterminée sans historique comparable.`,
       metrics: {
         ...result.metrics,
+        engagement: channelStats.avgEngagement,
+        trend: "stable" as const,
+        engagementContext: `Taux global pondéré par les vues des vidéos traitées : ${channelStats.avgEngagement.toFixed(2)} %. Évolution temporelle non mesurée.`,
         views: input.videos.reduce(
           (sum: number, v: any) => sum + (v.views || 0),
           0,

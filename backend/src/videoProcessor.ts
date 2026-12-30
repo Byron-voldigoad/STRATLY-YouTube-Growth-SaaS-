@@ -158,25 +158,31 @@ export function processVideos(videos: RawVideo[]): ProcessedData {
   });
 
   // 2. Channel-level stats
-  const avgEngagement =
-    enriched.reduce((sum, v) => sum + v.engagementRate, 0) / enriched.length;
+  const totalViews = enriched.reduce((sum, v) => sum + v.viewCount, 0);
+  const totalInteractions = enriched.reduce((sum, v) => sum + v.likeCount + v.commentCount, 0);
+  const avgEngagement = totalViews > 0 ? (totalInteractions / totalViews) * 100 : 0;
 
   const topContentType = getMostFrequent(enriched.map((v) => v.contentType));
 
-  const MIN_VIEWS_FOR_RANKING = 10;
+  // Avoid presenting a handful of views as a reliable performance signal.
+  const MIN_VIEWS_FOR_RANKING = 30;
+  const PRIOR_VIEWS = 100;
   const rankableVideos = enriched.filter(
     (v) => v.viewCount >= MIN_VIEWS_FOR_RANKING,
   );
-  const rankingSource = rankableVideos.length >= 3 ? rankableVideos : enriched;
+  const rankingSource = rankableVideos;
+  const adjustedRate = (v: ProcessedVideo) =>
+    ((v.likeCount + v.commentCount + (avgEngagement / 100) * PRIOR_VIEWS) /
+      (v.viewCount + PRIOR_VIEWS)) * 100;
 
   const sortedByEngagement = [...rankingSource].sort(
-    (a, b) => b.engagementRate - a.engagementRate,
+    (a, b) => adjustedRate(b) - adjustedRate(a),
   );
-  const bestVideoIds = sortedByEngagement.slice(0, 3).map((v) => v.videoId);
-  const worstVideoIds = sortedByEngagement
-    .slice(-3)
-    .reverse()
-    .map((v) => v.videoId);
+  // Keep the two groups disjoint when few videos are eligible.
+  const groupSize = Math.min(3, Math.floor(sortedByEngagement.length / 2));
+  const bestVideoIds = sortedByEngagement.slice(0, groupSize).map((v) => v.videoId);
+  const worstVideoIds = groupSize === 0 ? [] : sortedByEngagement
+    .slice(-groupSize).reverse().map((v) => v.videoId);
 
   // 3. Outlier detection — top 20% viewCount threshold
   const sortedByViews = [...enriched].sort((a, b) => b.viewCount - a.viewCount);

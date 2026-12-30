@@ -10,6 +10,8 @@ import {
   lucideRefreshCw,
   lucideAlertCircle,
   lucideLoader,
+  lucideCopy,
+  lucideCheck,
 } from '@ng-icons/lucide';
 
 @Component({
@@ -24,6 +26,8 @@ import {
       lucideRefreshCw,
       lucideAlertCircle,
       lucideLoader,
+      lucideCopy,
+      lucideCheck,
     }),
   ],
   templateUrl: './ai-logs.component.html',
@@ -35,6 +39,21 @@ export class AiLogsComponent implements OnInit {
   loading = signal(true);
   error = signal<string | null>(null);
   expandedId = signal<string | null>(null);
+  copyFeedback = signal<{ key: string; success: boolean } | null>(null);
+  private copyTimer?: ReturnType<typeof setTimeout>;
+
+  async copyText(key: string, value: string) {
+    let success = false;
+    try {
+      await navigator.clipboard.writeText(value);
+      success = true;
+    } catch {
+      success = false;
+    }
+    this.copyFeedback.set({ key, success });
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout(() => this.copyFeedback.set(null), 2500);
+  }
 
   async ngOnInit() {
     await this.loadLogs();

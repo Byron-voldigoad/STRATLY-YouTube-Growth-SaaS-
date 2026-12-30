@@ -68,6 +68,7 @@ export class OverviewComponent implements OnInit, OnDestroy {
   syncError = false;
   syncMessage = '';
   hasData = false;
+  lastDataDate: string | null = null;
   userName = '';
 
   kpis: { label: string; value: string; trend: number; icon: string; color: string }[] = [
@@ -167,11 +168,13 @@ export class OverviewComponent implements OnInit, OnDestroy {
 
       if (stats && stats.length > 0) {
         this.hasData = true;
+        this.lastDataDate = stats[stats.length - 1].date;
         this.formatCharts(stats);
         this.updateKPIs(stats, videos || []);
         this.recentVideos = (videos || []).slice(0, 5);
       } else {
         this.hasData = false;
+        this.lastDataDate = null;
       }
     } catch (err) {
       console.error('Error loading analytics:', err);
